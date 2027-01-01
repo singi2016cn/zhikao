@@ -84,7 +84,10 @@ class CatalogExamProfilesTest extends \Tests\TestCase
 
         $this->assertNotEmpty(CatalogExamSeeder::FILES);
 
-        $batch1 = require database_path('seeders/data/catalog_syllabus_batch1.php');
+        $batch1 = [];
+        foreach (glob(database_path('seeders/data/catalog_syllabus_batch*.php')) ?: [] as $batchFile) {
+            $batch1 = array_merge($batch1, require $batchFile);
+        }
         $lastPop = 0;
         $seen = [];
 

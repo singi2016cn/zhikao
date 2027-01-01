@@ -36,17 +36,23 @@ class CatalogSyllabusYearsSeeder extends Seeder
 
     public function run(): void
     {
-        $batch1 = require __DIR__.'/data/catalog_syllabus_batch1.php';
+        $syllabus = [];
+        foreach (glob(__DIR__.'/data/catalog_syllabus_batch*.php') ?: [] as $batchFile) {
+            $batch = require $batchFile;
+            foreach ($batch as $examName => $spec) {
+                $syllabus[$examName] = $spec;
+            }
+        }
         $papers = app(PaperService::class);
 
-        DB::transaction(function () use ($batch1, $papers) {
+        DB::transaction(function () use ($syllabus, $papers) {
             $exams = Exam::orderBy('id')->get();
             foreach ($exams as $exam) {
                 if (in_array($exam->name, self::ACCOUNTING_EXAMS, true)) {
                     $this->handleAccountingExam($exam);
                 } else {
-                    $this->handleCatalogExam($exam, $batch1[$exam->name] ?? null);
-                    $this->ensureYearEditions($exam, $batch1[$exam->name] ?? null);
+                    $this->handleCatalogExam($exam, $syllabus[$exam->name] ?? null);
+                    $this->ensureYearEditions($exam, $syllabus[$exam->name] ?? null);
                     $this->ensureYearQuestionPools($exam);
                 }
                 $this->syncShowcases($exam, $papers);
