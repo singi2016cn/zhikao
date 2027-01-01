@@ -1,7 +1,7 @@
 {
   "name": "zhikao",
   "private": true,
-  "version": "1.9.4",
+  "version": "1.9.5",
   "description": "知考 · AI 靶向备考：考纲 → 组卷 → 作答 → 诊断 → 间隔复习 的本地备考系统",
   "scripts": {
     "dev": "node scripts/dev.mjs",
