@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
@@ -665,7 +665,49 @@ function DirectoryCard({ item, onOpen }: { item: DirectoryItem; onOpen: () => vo
   )
 }
 
-/** 目录条目详情弹窗：已上线方向（支持一目录多等级）+ 相关财会资格入口 + 未上线兜底说明 */
+const SUB_STORAGE_KEY = 'zk-exam-subs'
+
+interface SavedSub {
+  email: string
+  examId: number | null
+}
+
+function subKey(itemId: number, examId: number | null): string {
+  return `${itemId}:${examId ?? 0}`
+}
+
+function readSubs(): Record<string, SavedSub> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(SUB_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : {}
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveSub(itemId: number, examId: number | null, email: string): void {
+  if (typeof window === 'undefined') return
+  try {
+    const all = readSubs()
+    all[subKey(itemId, examId)] = { email, examId }
+    window.localStorage.setItem(SUB_STORAGE_KEY, JSON.stringify(all))
+  } catch {
+    /* 本地存储不可用时忽略，不影响订阅结果 */
+  }
+}
+
+function daysUntil(dateStr?: string | null): number | null {
+  if (!dateStr) return null
+  const target = new Date(`${dateStr}T00:00:00`)
+  if (Number.isNaN(target.getTime())) return null
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((target.getTime() - start.getTime()) / 86400000)
+}
+
+/** 目录条目详情弹窗：考试介绍 + 最近一场考试 + 报名提醒订阅 + 已上线方向 + 相关财会资格入口 */
 function DirectoryDetailModal({
   item,
   onClose,
@@ -677,8 +719,69 @@ function DirectoryDetailModal({
   related: { exam: ExamSummary; item: DirectoryItem }[]
   onEnter: (exam: ExamSummary) => void
 }) {
+  const notify = useUi((s) => s.notify)
   const linked = item?.exams ?? []
   const isAccountingGroup = item ? item.track === 'tech' && item.seq === 38 : false
+
+  const [examChoice, setExamChoice] = useState<number | null>(null)
+  const [email, setEmail] = useState('')
+  const [subBusy, setSubBusy] = useState(false)
+  const [subError, setSubError] = useState<string | null>(null)
+  const [subscribed, setSubscribed] = useState<SavedSub | null>(null)
+
+  // 打开新分类时重置订阅表单，并读取本浏览器已订阅状态
+  useEffect(() => {
+    if (!item) return
+    const firstExam = item.exams?.[0]?.id ?? null
+    setExamChoice(firstExam)
+    setEmail('')
+    setSubError(null)
+    setSubBusy(false)
+    setSubscribed(readSubs()[subKey(item.id, firstExam)] ?? null)
+  }, [item?.id])
+
+  // 切换订阅方向时同步已订阅状态
+  useEffect(() => {
+    if (!item) return
+    setSubscribed(readSubs()[subKey(item.id, examChoice)] ?? null)
+    setSubError(null)
+  }, [examChoice])
+
+  async function handleSubscribe(e: FormEvent) {
+    e.preventDefault()
+    if (!item || subBusy) return
+    const value = email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      setSubError('请输入正确的邮箱地址')
+      return
+    }
+    setSubBusy(true)
+    setSubError(null)
+    try {
+      const res = await api<{
+        ok: boolean
+        already: boolean
+        message: string
+        subscription: { email: string }
+      }>('/subscriptions', {
+        method: 'POST',
+        body: { email: value, directory_item_id: item.id, exam_id: examChoice, source: 'landing' },
+      })
+      const saved: SavedSub = { email: res.subscription.email, examId: examChoice }
+      saveSub(item.id, examChoice, saved.email)
+      setSubscribed(saved)
+      notify(res.message, 'success')
+    } catch (err) {
+      setSubError(errMsg(err))
+    } finally {
+      setSubBusy(false)
+    }
+  }
+
+  const schedule = item?.schedule ?? null
+  const intro = item?.intro ?? null
+  const days = daysUntil(schedule?.exam_start)
+  const factEntries = intro?.facts ? Object.entries(intro.facts).filter(([, v]) => !!v) : []
   return (
     <Modal
       open={!!item}
@@ -733,6 +836,147 @@ function DirectoryDetailModal({
               </div>
             )}
           </dl>
+
+          {intro && (
+            <div className="dir-intro">
+              <div className="dir-intro-head">
+                <span className="dir-intro-icon">
+                  <Icon name="book" size={16} />
+                </span>
+                <div>
+                  <b>考试介绍</b>
+                  {intro.tagline && <span className="dir-intro-tagline">{intro.tagline}</span>}
+                </div>
+              </div>
+              {intro.summary && <p className="dir-intro-summary">{intro.summary}</p>}
+              {factEntries.length > 0 && (
+                <dl className="dir-intro-facts">
+                  {factEntries.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {intro.tips && intro.tips.length > 0 && (
+                <ul className="dir-intro-tips">
+                  {intro.tips.map((tip) => (
+                    <li key={tip}>
+                      <Icon name="lightbulb" size={13} />
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <div className="dir-exam-next">
+            <div className="dir-exam-next-head">
+              <div className="dir-exam-next-title">
+                <b>
+                  <Icon name="clock" size={14} /> 最近一场考试
+                </b>
+                <span className="muted small">
+                  {schedule?.title || `${new Date().getFullYear()} 年度${item.name}考试安排`}
+                </span>
+              </div>
+              {days !== null && days >= 0 && (
+                <span className="chip chip-warm">{days === 0 ? '今天开考' : `还有 ${days} 天`}</span>
+              )}
+            </div>
+            <div className="dir-exam-grid">
+              <div>
+                <span>报名时间</span>
+                <b>{schedule?.registration || '待官方公布'}</b>
+              </div>
+              <div>
+                <span>考试时间</span>
+                <b>{schedule?.exam_date || '待官方公布'}</b>
+              </div>
+            </div>
+            {schedule?.note && <p className="dir-exam-note">{schedule.note}</p>}
+            {(schedule?.source || schedule?.updated_at) && (
+              <div className="dir-exam-source muted small">
+                {schedule?.source && <span>信息来源：{schedule.source}</span>}
+                {schedule?.updated_at && <span>信息更新于 {schedule.updated_at}</span>}
+              </div>
+            )}
+
+            {subscribed ? (
+              <div className="dir-sub-done">
+                <span className="dir-sub-done-icon">
+                  <Icon name="check" size={15} />
+                </span>
+                <div className="dir-sub-done-text">
+                  <b>已订阅报名提醒与最新考试信息</b>
+                  <span className="muted small">
+                    {subscribed.email} · 报名开始前与最新大纲、考试信息发布时，我们会通过邮件通知你
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setSubscribed(null)
+                    setEmail(subscribed.email)
+                  }}
+                >
+                  更换邮箱
+                </button>
+              </div>
+            ) : (
+              <form className="dir-sub-form" onSubmit={handleSubscribe}>
+                <div className="dir-sub-copy">
+                  <b>
+                    <Icon name="bell" size={14} /> 订阅报名提醒
+                  </b>
+                  <span className="muted small">
+                    留下邮箱，最近一场考试报名开始前提醒你，并第一时间获取对应考试的大纲、报名与成绩查询等最新信息。
+                  </span>
+                </div>
+                {linked.length > 1 && (
+                  <label className="dir-sub-exam">
+                    <span>订阅方向</span>
+                    <select
+                      value={examChoice ?? ''}
+                      onChange={(e) => setExamChoice(e.target.value ? Number(e.target.value) : null)}
+                      disabled={subBusy}
+                    >
+                      {linked.map((ex) => (
+                        <option key={ex.id} value={ex.id}>
+                          {ex.short_name || ex.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <div className="dir-sub-row">
+                  <input
+                    type="email"
+                    placeholder="输入常用邮箱，如 name@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={subBusy}
+                    aria-label="邮箱地址"
+                    required
+                  />
+                  <button type="submit" className="btn btn-primary" disabled={subBusy}>
+                    {subBusy ? '订阅中…' : '订阅提醒'}
+                  </button>
+                </div>
+                {subError && (
+                  <div className="dir-sub-error">
+                    <Icon name="alert" size={13} /> {subError}
+                  </div>
+                )}
+                <span className="dir-sub-privacy muted small">
+                  仅用于发送该考试的报名提醒与最新信息，不发送营销邮件，可随时联系退订。
+                </span>
+              </form>
+            )}
+          </div>
 
           {linked.length > 0 ? (
             <div className="dir-levels">

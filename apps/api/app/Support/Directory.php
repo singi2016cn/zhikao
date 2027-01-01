@@ -63,6 +63,8 @@ class Directory
                             'track_label' => $item->track_label,
                             'subitems' => $item->subitems ?? [],
                             'note' => $item->note,
+                            'intro' => $item->intro,
+                            'schedule' => $item->schedule,
                             'popularity' => $item->popularity,
                             'is_hot' => $item->popularity !== null && $item->popularity <= self::HOT_LIMIT,
                             'exam' => $linked[0] ?? null,

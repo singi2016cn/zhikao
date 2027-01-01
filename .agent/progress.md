@@ -155,3 +155,19 @@
   - 新增 `tests/Feature/Accounting2027UpgradeTest.php`（4 tests）；全量 `php artisan test` → **37 passed（46,521 assertions）**。
   - 全库规模：**75 场考试 / 467 章 / 1493 知识点 / 3295 题 / 169 张试卷**（带年份题目 481 道）。
 - 后续：官方发布 2027 年度中级会计（预计 2027-04 上旬）与 CPA（预计 2027-03 前后）大纲后，对照新大纲校准两场考试的 `changes / chapter_notes / kp_notes` 并补充新增考点题目。
+
+## 2027-01-01 · 考试分类介绍、最近一场考试信息与邮箱订阅
+
+- 需求：每个考试分类新增介绍模块（让考生了解考试），展示当前最近一场考试信息，并引导用户留下邮箱订阅报名提醒与对应考试的最新信息。
+- 后端：
+  - 迁移 `2027_01_01_130000_add_intro_and_schedule_to_directory_items_table.php`：`directory_items` 新增 `intro` JSON（`tagline / summary / facts / tips`）与 `schedule` JSON（`year / title / registration / exam_date / exam_start / note / source / updated_at`），`DirectoryItem` 模型增加 array cast，`Directory::payload()` 每项输出 `intro` / `schedule`。
+  - 迁移 `2027_01_01_130100_create_exam_subscriptions_table.php`：`exam_subscriptions`（`directory_item_id`、`exam_id` 可空、`email`、`status`、`source`、时间戳与索引）；模型 `ExamSubscription`。
+  - `POST /api/subscriptions`（`SubscriptionController`，`throttle:10,1`）：校验邮箱与分类存在、`exam_id` 必须属于该分类；邮箱小写去空格；同分类+方向+邮箱幂等（首次 201 `already:false`，重复 200 `already:true`）。
+  - `DirectoryIntroSeeder` + `database/seeders/data/directory_intros.php`：为全部 73 项写入介绍与 2027 年最近一场考试信息；人工整理 29 个重点分类（会计初/中/高、CPA、税务师、教资、法考、建造师、护士、卫生资格、经济师、软考、执业药师、社工、消防等，含 2027 已公布的报名/考试时间与官方来源），其余条目按目录字段生成通用介绍与「待官方公布」安排；信息截至 2027-01-01。
+  - 管理后台：新增 `Subscriptions` 资源（「系统」分组，列表/筛选/搜索/删除，侧栏角标显示订阅中数量）；`DirectoryItemForm` 新增「考试介绍与最近一场考试」区块可在线维护。
+- 前端：
+  - `types.ts` 新增 `DirectoryIntro` / `DirectorySchedule`，`DirectoryItem` 增加 `intro` / `schedule`。
+  - `Landing.tsx` 的 `DirectoryDetailModal` 依次展示：考试介绍（定位 + 介绍 + 要点两列 + 提示）→ 最近一场考试（报名时间、考试时间、倒计时 chip、备注、来源/更新时间）→ 邮箱订阅表单（分类下有多个考试时可选择订阅方向；成功显示已订阅态与「更换邮箱」；状态记 localStorage `zk-exam-subs`）；`Icon.tsx` 新增 `mail` / `bell`。
+  - `globals.css` 末尾新增 `.dir-intro* / .dir-exam-next* / .dir-sub-*` 样式（全部用主题变量，≤720px 单列）。
+- 验证：新增 `tests/Feature/SubscriptionApiTest.php`（5 tests）；全量 `php artisan test` → **42 passed（47,076 assertions）**；`npm run typecheck:web` 与 `npm run build:web` 通过。
+- 说明：当前订阅仅落库并在后台可查看，尚未接入实际邮件发送（后续可加队列任务按 `schedule.registration` 时间发送报名提醒）。

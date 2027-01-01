@@ -379,6 +379,28 @@ export interface HotPaper extends PaperSummary {
   exam: { id: number | null; name: string | null; short_name: string | null; category: string | null } | null
 }
 
+/** 考试分类介绍（后台可编辑，前台「考试分类」详情弹窗展示） */
+export interface DirectoryIntro {
+  tagline?: string
+  summary?: string
+  /** 要点：项目 => 内容（如 报考条件、考试科目、考试形式…） */
+  facts?: Record<string, string>
+  tips?: string[]
+}
+
+/** 最近一场考试信息（报名 / 考试时间等） */
+export interface DirectorySchedule {
+  year?: number
+  title?: string
+  registration?: string | null
+  exam_date?: string | null
+  /** 最近一场考试开始日期（YYYY-MM-DD，用于倒计时；未确认时为空） */
+  exam_start?: string | null
+  note?: string | null
+  source?: string | null
+  updated_at?: string | null
+}
+
 /** 《国家职业资格目录》条目（与已上线考试关联） */
 export interface DirectoryItem {
   id: number
@@ -391,6 +413,10 @@ export interface DirectoryItem {
   track_label: string
   subitems: string[]
   note: string | null
+  /** 考试介绍 */
+  intro?: DirectoryIntro | null
+  /** 最近一场考试信息 */
+  schedule?: DirectorySchedule | null
   /** 报考热度排名（1 = 最热门） */
   popularity: number | null
   /** 是否属于热度前 10 的「热门」职业资格 */

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\MistakeController;
 use App\Http\Controllers\Api\PaperController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SettingsController;
+use App\Http\Controllers\Api\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => [
@@ -31,6 +32,9 @@ Route::get('/auth/guest-summary', [AuthController::class, 'guestSummary']);
 
 // 前台「建议 / Bug 反馈」：自动附带上下文，用所有者 GitHub Token 创建 Issue
 Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:10,1');
+
+// 考试报名提醒 / 最新信息邮箱订阅
+Route::post('/subscriptions', [SubscriptionController::class, 'store'])->middleware('throttle:10,1');
 
 Route::get('/dashboard', [DashboardController::class, 'show']);
 Route::get('/home', [HomeController::class, 'show']);

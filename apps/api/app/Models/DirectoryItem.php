@@ -30,6 +30,8 @@ class DirectoryItem extends Model
 
     protected $casts = [
         'subitems' => 'array',
+        'intro' => 'array',
+        'schedule' => 'array',
         'seq' => 'integer',
         'sort' => 'integer',
         'popularity' => 'integer',

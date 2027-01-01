@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\DirectoryItems\Schemas;
 
 use App\Models\DirectoryItem;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
@@ -62,6 +63,57 @@ class DirectoryItemForm
                             ->integer()
                             ->minValue(1)
                             ->helperText('1 = 最热门；用于前台「按热门程度」排序与题库上线优先级，留空表示不参与排名'),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+                Section::make('考试介绍与最近一场考试')
+                    ->description('展示在前台「考试分类」详情弹窗中，供考生了解考试并订阅报名提醒')
+                    ->schema([
+                        TextInput::make('intro.tagline')
+                            ->label('一句话定位')
+                            ->maxLength(120)
+                            ->columnSpanFull(),
+                        Textarea::make('intro.summary')
+                            ->label('考试介绍')
+                            ->rows(4)
+                            ->columnSpanFull(),
+                        KeyValue::make('intro.facts')
+                            ->label('考试要点')
+                            ->keyLabel('项目（如报考条件、考试科目）')
+                            ->valueLabel('内容')
+                            ->columnSpanFull(),
+                        TagsInput::make('intro.tips')
+                            ->label('报名 / 备考提示')
+                            ->placeholder('输入后回车添加')
+                            ->columnSpanFull(),
+                        TextInput::make('schedule.year')
+                            ->label('考试年度')
+                            ->numeric()
+                            ->integer(),
+                        TextInput::make('schedule.title')
+                            ->label('最近一场考试名称')
+                            ->maxLength(160),
+                        TextInput::make('schedule.registration')
+                            ->label('报名时间')
+                            ->maxLength(255),
+                        TextInput::make('schedule.exam_date')
+                            ->label('考试时间')
+                            ->maxLength(255),
+                        TextInput::make('schedule.exam_start')
+                            ->label('最近考试开始日期')
+                            ->placeholder('YYYY-MM-DD，用于倒计时；未确认可留空')
+                            ->maxLength(10),
+                        TextInput::make('schedule.source')
+                            ->label('信息来源')
+                            ->maxLength(160),
+                        TextInput::make('schedule.updated_at')
+                            ->label('信息更新日期')
+                            ->placeholder('YYYY-MM-DD')
+                            ->maxLength(10),
+                        Textarea::make('schedule.note')
+                            ->label('备注说明')
+                            ->rows(2)
+                            ->columnSpanFull(),
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
