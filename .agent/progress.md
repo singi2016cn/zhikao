@@ -182,3 +182,15 @@
   - 保留旧 6 章结构识别逻辑：首次在旧库 / 新库执行时先补齐历史 2027 数据再迁移；重复执行不会重复建章或重复加题。
 - 验证：`php artisan migrate:fresh --seed` 成功；`php artisan db:seed --class=JuniorAccounting2027Seeder --force` 重复执行幂等（第二次新增 0 题）；新增 `AccountingLevelsYearsTest::test_junior_accounting_uses_actual_nineteen_chapters_from_official_syllabus`，`CatalogExamProfilesTest` 对初级按 19 章校验；全量 `php artisan test` → **43 passed（47,550 assertions）**。
 - 全库规模：**75 场考试 / 480 章 / 1518 知识点 / 3299 题 / 169 张试卷**（初级会计 19 章 / 61 KP / 161 题）。
+
+## 2027-01-01 · 全部考试统一 2027/2026 双年份版本 + 第一批实际大纲章节重写
+
+- 需求确认：全部 73 个分类（75 场考试）按实际年份与大纲重写，分批推进；所有分类只保留 2027 与 2026 两个年份版本（不再写 2025 历史）；2027 官方大纲尚未发布的考试按 2026 最新大纲口径编写并在版本说明中标注。
+- 新增 `CatalogSyllabusYearsSeeder`（注册在 `DatabaseSeeder` 中 `Accounting2027UpgradeSeeder` 之后，幂等）：
+  - **年份统一**：全部 75 场考试写入 2027 / 2026 两个 `syllabus_editions`（含 `chapter_notes` 与全部 KP 的 `kp_notes`）；会计四场删除 2025 版本与 2025 展示卷，2025 题目并入 2026 题池；初级 2026 题池由 19 题补足到 33 题（22 单/5 多/4 判以上，满足标准卷）。
+  - **题目双年份**：非会计考试现有题库标为 2027 并克隆生成 2026 对照题库（同题干同知识点），全部考试 2027/2026 题池均满足标准卷题型下限（22 单选 / 4 多选 / 4 判断），无未标年份题目。
+  - **展示卷**：全部 75 场考试统一 4 张公开年份展示卷（2027/2026 × 摸底诊断/标准模拟，标题 `{short_name} · {年份} 摸底诊断卷/标准模拟卷`），100% 取自当年题库；旧展示卷无作答删除、有作答降级保留。公开 showcase 共 300 张。
+  - **第一批实际章节重写**（数据 `database/seeders/data/catalog_syllabus_batch1.php`）：教师资格 11 章、法律职业资格 8 章、建造师 12 章、护士执业资格 9 章、执业医师 10 章、执业药师 8 章、经济专业技术资格 10 章、社会工作者职业资格 10 章；按 `kp_map` 迁移全部知识点与题目，章节均有知识点与题目。
+- 测试更新：`CatalogExamProfilesTest` 按各考试实际章节数校验并校验 4 张纯年份展示卷；`AccountingLevelsYearsTest` / `Accounting2027UpgradeTest` 改为 2027/2026 双年份与 4 张展示卷；新增 `CatalogSyllabusYearsTest`（2 tests：全部考试双年份与题池/展示卷、第一批章节结构）。全量 `php artisan test` → **45 passed（83,589 assertions）**。
+- 全库规模：**75 场考试 / 510 章 / 1518 知识点 / 6113 题（2027 池 3086 / 2026 池 3027）/ 305 张试卷（公开 showcase 300 张）**。
+- 后续：按报考热度分批重写其余 63 个分类的章节结构（下一批 #11 起：监理、造价、安全、消防、建筑师、评估师、规划师、专利代理师、导游、演出经纪等），在 `catalog_syllabus_batch1.php` 基础上按批次追加。

@@ -103,16 +103,16 @@ class AccountingLevelsYearsTest extends \Tests\TestCase
             $this->assertGreaterThan(0, Question::where('exam_id', $exam->id)->where('chapter_id', $chapter->id)->count(), "章节「{$chapter->name}」没有题目");
         }
 
-        // 三个年份版本的章节说明与知识点讲义均覆盖新 19 章 / 61 个知识点
+        // 两个年份版本（2027 / 2026，不再保留 2025 历史）的章节说明与知识点讲义均覆盖新 19 章 / 61 个知识点
         $editions = collect($exam->syllabus_editions);
-        $this->assertSame([2027, 2026, 2025], $editions->pluck('year')->all());
+        $this->assertSame([2027, 2026], $editions->pluck('year')->all());
         foreach ($editions as $edition) {
             $this->assertCount(19, $edition['chapter_notes'] ?? [], "{$edition['year']} 版章节说明应覆盖 19 章");
             $this->assertCount(61, $edition['kp_notes'] ?? [], "{$edition['year']} 版讲义应覆盖 61 个知识点");
         }
     }
 
-    public function test_accounting_official_papers_cover_three_years_and_can_be_filtered_by_year(): void
+    public function test_accounting_official_papers_cover_two_years_and_can_be_filtered_by_year(): void
     {
         $y = (int) date('Y');
         foreach (['初级会计专业技术资格', '中级会计专业技术资格', '高级会计专业技术资格', '注册会计师'] as $name) {
@@ -121,8 +121,8 @@ class AccountingLevelsYearsTest extends \Tests\TestCase
 
             $papers = collect($this->getJson("/api/exams/{$exam->id}/papers")->assertOk()->json('papers'));
             $official = $papers->filter(fn ($p) => ($p['meta']['showcase'] ?? false) === true)->values();
-            $this->assertCount(6, $official, "{$name} 应有 3 个年份 × 2 张官方展示卷");
-            $this->assertSame([$y - 2, $y - 1, $y], $official->pluck('year')->unique()->sort()->values()->all());
+            $this->assertCount(4, $official, "{$name} 应有 2 个年份 × 2 张官方展示卷");
+            $this->assertSame([$y - 1, $y], $official->pluck('year')->unique()->sort()->values()->all());
 
             foreach ($official as $p) {
                 $this->assertSame(20 === $p['question_count'] || 30 === $p['question_count'], true);
@@ -173,7 +173,7 @@ class AccountingLevelsYearsTest extends \Tests\TestCase
         $this->assertNotNull($exam);
 
         $latest = $this->getJson("/api/exams/{$exam->id}")->assertOk()->json('exam');
-        $this->assertSame([$y, $y - 1, $y - 2], $latest['syllabus_years']);
+        $this->assertSame([$y, $y - 1], $latest['syllabus_years']);
         $this->assertSame($y, $latest['default_year']);
         $this->assertSame($y, $latest['selected_year']);
         $this->assertTrue($latest['syllabus_edition']['is_latest']);
@@ -206,12 +206,15 @@ class AccountingLevelsYearsTest extends \Tests\TestCase
         $ids = fn (array $d) => collect($d['chapters'])->flatMap(fn ($c) => collect($c['kps'])->pluck('id'))->sort()->values()->all();
         $this->assertSame($ids($latest), $ids($past));
 
-        // 非会计考试保持原逻辑：无年份版本时 default_year 为 null
+        // 非会计考试同样提供 2027 / 2026 双年份版本（不再保留 2025 历史）
         $other = Exam::where('name', '教师资格考试')->first();
         if ($other) {
             $otherDetail = $this->getJson("/api/exams/{$other->id}")->assertOk()->json('exam');
-            $this->assertSame([], $otherDetail['syllabus_years']);
-            $this->assertNull($otherDetail['default_year']);
+            $this->assertSame([$y, $y - 1], $otherDetail['syllabus_years']);
+            $this->assertSame($y, $otherDetail['default_year']);
+            $otherPast = $this->getJson("/api/exams/{$other->id}?year=".($y - 1))->assertOk()->json('exam');
+            $this->assertSame($y - 1, $otherPast['selected_year']);
+            $this->assertFalse($otherPast['syllabus_edition']['is_latest']);
         }
     }
 

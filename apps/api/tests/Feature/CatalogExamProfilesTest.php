@@ -84,6 +84,7 @@ class CatalogExamProfilesTest extends \Tests\TestCase
 
         $this->assertNotEmpty(CatalogExamSeeder::FILES);
 
+        $batch1 = require database_path('seeders/data/catalog_syllabus_batch1.php');
         $lastPop = 0;
         $seen = [];
 
@@ -112,7 +113,9 @@ class CatalogExamProfilesTest extends \Tests\TestCase
 
             // 大纲与知识点
             $chapters = $exam->chapters()->with('kps')->orderBy('position')->get();
-            $expectedChapterCount = $exam->name === '初级会计专业技术资格' ? 19 : 6;
+            $expectedChapterCount = isset($batch1[$exam->name])
+                ? count($batch1[$exam->name]['chapters'])
+                : ($exam->name === '初级会计专业技术资格' ? 19 : 6);
             $this->assertCount($expectedChapterCount, $chapters, "{$file}: 应为 {$expectedChapterCount} 章大纲");
             foreach ($chapters as $chapter) {
                 $this->assertNotEmpty($chapter->name);
@@ -174,7 +177,7 @@ class CatalogExamProfilesTest extends \Tests\TestCase
                 $this->assertGreaterThan(0, $perKp[$kp->id] ?? 0, "{$file}: 知识点「{$kp->name}」没有题目");
             }
 
-            // 公开展示卷：至少两张（诊断 + 标准），公共桶、标记 showcase、题量完整且题目均属于本考试
+            // 公开展示卷：2027 / 2026 两年 × 诊断 + 标准共 4 张，公共桶、标记 showcase、100% 取自当年题库
             $showcases = Paper::where('exam_id', $exam->id)
                 ->whereNull('user_id')
                 ->whereNull('guest_id')
@@ -183,18 +186,28 @@ class CatalogExamProfilesTest extends \Tests\TestCase
                 ->filter(fn (Paper $p) => (bool) (($p->meta ?? [])['showcase'] ?? false))
                 ->values();
 
-            $specs = collect($data['hot_papers'] ?? []);
-            $this->assertGreaterThanOrEqual(2, $showcases->count(), "{$file}: 缺少公开展示卷");
+            $specs = collect();
+            foreach ([2027, 2026] as $year) {
+                foreach ([['diagnostic', '摸底诊断卷'], ['standard', '标准模拟卷']] as [$kind, $suffix]) {
+                    $specs->push([
+                        'kind' => $kind,
+                        'year' => $year,
+                        'title' => $exam->short_name.' · '.$year.' '.$suffix,
+                    ]);
+                }
+            }
+            $this->assertCount(4, $showcases, "{$file}: 应有 2027/2026 两年共 4 张公开展示卷");
             $this->assertSame(
                 $specs->pluck('title')->sort()->values()->all(),
                 $showcases->pluck('title')->sort()->values()->all(),
-                "{$file}: 展示卷标题应与数据文件一致"
+                "{$file}: 展示卷标题应为两年份 × 诊断/标准"
             );
 
             foreach ($specs as $spec) {
                 $paper = $showcases->firstWhere('title', $spec['title']);
                 $this->assertNotNull($paper, "{$file}: 展示卷「{$spec['title']}」未生成");
                 $this->assertSame($spec['kind'], $paper->kind);
+                $this->assertSame($spec['year'], (int) $paper->year);
                 $expectedCount = array_sum(app(PaperService::class)->defaultCounts($spec['kind']));
                 $this->assertCount($expectedCount, $paper->question_ids ?? [], "{$file}: 展示卷「{$spec['title']}」题量不符");
                 $this->assertSame('bank', $paper->meta['source'] ?? null);
@@ -204,6 +217,9 @@ class CatalogExamProfilesTest extends \Tests\TestCase
 
                 $inBank = Question::where('exam_id', $exam->id)->pluck('id')->map(fn ($v) => (int) $v)->all();
                 $this->assertEmpty(array_diff(array_map('intval', $paper->question_ids), $inBank), "{$file}: 展示卷含非本考试题目");
+
+                $qYears = Question::whereIn('id', $paper->question_ids ?? [])->pluck('year')->map(fn ($v) => (int) $v)->unique()->values()->all();
+                $this->assertSame([$spec['year']], $qYears, "{$file}: 展示卷「{$spec['title']}」应 100% 取自当年题库");
             }
         }
 

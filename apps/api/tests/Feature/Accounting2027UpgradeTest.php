@@ -42,7 +42,7 @@ class Accounting2027UpgradeTest extends \Tests\TestCase
             $this->assertNotNull($exam, "{$name} 未上线");
 
             $detail = $this->getJson("/api/exams/{$exam->id}")->assertOk()->json('exam');
-            $this->assertSame([$y, $y - 1, $y - 2], $detail['syllabus_years'], "{$name} 应有三年度大纲版本");
+            $this->assertSame([$y, $y - 1], $detail['syllabus_years'], "{$name} 应有两个年度大纲版本（2027 / 2026）");
             $this->assertSame($y, $detail['default_year'], "{$name} 默认推荐最新年份");
             $this->assertSame($y, $detail['selected_year']);
             $this->assertTrue($detail['syllabus_edition']['is_latest']);
@@ -113,14 +113,14 @@ class Accounting2027UpgradeTest extends \Tests\TestCase
         $this->assertStringContainsString('财会〔2026〕11', implode(' ', $detail['syllabus_edition']['changes']), '应说明新列报准则暂不引入');
     }
 
-    public function test_question_banks_cover_full_three_years_and_showcase_papers_are_pure_year(): void
+    public function test_question_banks_cover_two_years_and_showcase_papers_are_pure_year(): void
     {
         $y = (int) date('Y');
 
         foreach (array_keys(self::EXAMS) as $name) {
             $exam = Exam::where('name', $name)->firstOrFail();
 
-            foreach ([$y, $y - 1, $y - 2] as $year) {
+            foreach ([$y, $y - 1] as $year) {
                 $pool = Question::where('exam_id', $exam->id)->where('year', $year)->get();
                 $byType = $pool->countBy('type');
                 $this->assertGreaterThanOrEqual(22, $byType['single'] ?? 0, "{$name} {$year} 年单选题不足 22 题，无法组成纯年份标准卷");
@@ -128,6 +128,7 @@ class Accounting2027UpgradeTest extends \Tests\TestCase
                 $this->assertGreaterThanOrEqual(4, $byType['judge'] ?? 0, "{$name} {$year} 年判断题不足 4 题");
                 $this->assertGreaterThanOrEqual(30, $pool->count(), "{$name} {$year} 年题池不足 30 题");
             }
+            $this->assertSame(0, Question::where('exam_id', $exam->id)->where('year', 2025)->count(), "{$name} 不应保留 2025 历史题目");
             $this->assertGreaterThanOrEqual(46, Question::where('exam_id', $exam->id)->where('year', $y)->count(), "{$name} 2027 题池应不少于 46 题");
 
             $showcases = Paper::where('exam_id', $exam->id)
@@ -136,8 +137,8 @@ class Accounting2027UpgradeTest extends \Tests\TestCase
                 ->get()
                 ->filter(fn (Paper $p) => (bool) (($p->meta ?? [])['showcase'] ?? false))
                 ->values();
-            $this->assertCount(6, $showcases, "{$name} 应有 6 张官方展示卷");
-            $this->assertSame([$y - 2, $y - 1, $y], $showcases->pluck('year')->map(fn ($v) => (int) $v)->unique()->sort()->values()->all());
+            $this->assertCount(4, $showcases, "{$name} 应有 4 张官方展示卷（2027 / 2026 × 诊断 / 标准）");
+            $this->assertSame([$y - 1, $y], $showcases->pluck('year')->map(fn ($v) => (int) $v)->unique()->sort()->values()->all());
 
             foreach ($showcases as $paper) {
                 $years = Question::whereIn('id', $paper->question_ids ?? [])->pluck('year')->map(fn ($v) => (int) $v)->unique()->all();
