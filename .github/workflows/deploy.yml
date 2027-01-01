@@ -1,16 +1,115 @@
-name: Deploy to ECS
+name: CI & Deploy to ECS
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-prod
+  group: deploy-prod-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  backend-check:
+    name: 后端代码检查与测试
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: zhikao
+          POSTGRES_USER: zhikao
+          POSTGRES_PASSWORD: zhikao
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U zhikao -d zhikao"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: zhikao
+      DB_USERNAME: zhikao
+      DB_PASSWORD: zhikao
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_pgsql, pgsql, bcmath, intl, gd, zip, curl, xml, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('apps/api/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install backend dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: PHP syntax lint
+        run: find app database routes tests config -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Composer validate
+        run: composer validate --no-check-publish --strict
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Migrate and seed test database
+        run: |
+          php -d memory_limit=1024M artisan migrate --force
+          php -d memory_limit=1024M artisan db:seed --force
+
+      - name: Run backend tests
+        run: php -d memory_limit=1024M artisan test
+
+  frontend-check:
+    name: 前端类型检查与构建
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Next.js build
+        run: npm run build
+
   deploy:
+    name: 部署到 ECS
+    needs: [backend-check, frontend-check]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
