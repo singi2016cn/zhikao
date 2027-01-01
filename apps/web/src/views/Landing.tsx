@@ -735,6 +735,7 @@ function DirectoryDetailModal({
   onEnter: (exam: ExamSummary) => void
 }) {
   const notify = useUi((s) => s.notify)
+  const user = useUi((s) => s.user)
   const linked = item?.exams ?? []
   const isAccountingGroup = item ? item.track === 'tech' && item.seq === 38 : false
 
@@ -744,28 +745,30 @@ function DirectoryDetailModal({
   const [subError, setSubError] = useState<string | null>(null)
   const [subscribed, setSubscribed] = useState<SavedSub | null>(null)
 
-  // 打开新分类时重置订阅表单，并读取本浏览器已订阅状态
+  // 打开新分类时重置订阅表单，并读取本浏览器已订阅状态（登录后只认账号邮箱的订阅）
   useEffect(() => {
     if (!item) return
     const firstExam = item.exams?.[0]?.id ?? null
     setExamChoice(firstExam)
-    setEmail('')
+    setEmail(user?.email ?? '')
     setSubError(null)
     setSubBusy(false)
-    setSubscribed(readSubs()[subKey(item.id, firstExam)] ?? null)
-  }, [item?.id])
+    const saved = readSubs()[subKey(item.id, firstExam)] ?? null
+    setSubscribed(saved && (!user || saved.email.toLowerCase() === user.email.toLowerCase()) ? saved : null)
+  }, [item?.id, user?.email])
 
   // 切换订阅方向时同步已订阅状态
   useEffect(() => {
     if (!item) return
-    setSubscribed(readSubs()[subKey(item.id, examChoice)] ?? null)
+    const saved = readSubs()[subKey(item.id, examChoice)] ?? null
+    setSubscribed(saved && (!user || saved.email.toLowerCase() === user.email.toLowerCase()) ? saved : null)
     setSubError(null)
-  }, [examChoice])
+  }, [examChoice, user?.email])
 
   async function handleSubscribe(e: FormEvent) {
     e.preventDefault()
     if (!item || subBusy) return
-    const value = email.trim()
+    const value = (user?.email ?? email).trim()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       setSubError('请输入正确的邮箱地址')
       return
@@ -930,16 +933,18 @@ function DirectoryDetailModal({
                     {subscribed.email} · 报名开始前与最新大纲、考试信息发布时，我们会通过邮件通知你
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    setSubscribed(null)
-                    setEmail(subscribed.email)
-                  }}
-                >
-                  更换邮箱
-                </button>
+                {!user && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      setSubscribed(null)
+                      setEmail(subscribed.email)
+                    }}
+                  >
+                    更换邮箱
+                  </button>
+                )}
               </div>
             ) : (
               <form className="dir-sub-form" onSubmit={handleSubscribe}>
@@ -948,7 +953,9 @@ function DirectoryDetailModal({
                     <Icon name="bell" size={14} /> 订阅报名提醒
                   </b>
                   <span className="muted small">
-                    留下邮箱，最近一场考试报名开始前提醒你，并第一时间获取对应考试的大纲、报名与成绩查询等最新信息。
+                    {user
+                      ? '使用你的账号邮箱一键订阅，最近一场考试报名开始前提醒你，并第一时间获取对应考试的最新信息。'
+                      : '留下邮箱，最近一场考试报名开始前提醒你，并第一时间获取对应考试的大纲、报名与成绩查询等最新信息。'}
                   </span>
                 </div>
                 {linked.length > 1 && (
@@ -967,20 +974,32 @@ function DirectoryDetailModal({
                     </select>
                   </label>
                 )}
-                <div className="dir-sub-row">
-                  <input
-                    type="email"
-                    placeholder="输入常用邮箱，如 name@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    disabled={subBusy}
-                    aria-label="邮箱地址"
-                    required
-                  />
-                  <button type="submit" className="btn btn-primary" disabled={subBusy}>
-                    {subBusy ? '订阅中…' : '订阅提醒'}
-                  </button>
-                </div>
+                {user ? (
+                  <div className="dir-sub-user">
+                    <span className="dir-sub-user-mail">
+                      <Icon name="mail" size={15} />
+                      <span>{user.email}</span>
+                    </span>
+                    <button type="submit" className="btn btn-primary" disabled={subBusy}>
+                      {subBusy ? '订阅中…' : '一键订阅'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="dir-sub-row">
+                    <input
+                      type="email"
+                      placeholder="输入常用邮箱，如 name@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={subBusy}
+                      aria-label="邮箱地址"
+                      required
+                    />
+                    <button type="submit" className="btn btn-primary" disabled={subBusy}>
+                      {subBusy ? '订阅中…' : '订阅提醒'}
+                    </button>
+                  </div>
+                )}
                 {subError && (
                   <div className="dir-sub-error">
                     <Icon name="alert" size={13} /> {subError}

@@ -8072,6 +8072,30 @@ a.weak-main:hover .weak-name {
 .myexam-guide-note {
   margin: 0;
 }
+.dir-sub-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dir-sub-user-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 13px;
+}
+.dir-sub-user-mail span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 @media (max-width: 720px) {
   .myexam-guide {
     padding: 20px 16px;
