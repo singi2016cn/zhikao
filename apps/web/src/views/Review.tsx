@@ -45,7 +45,9 @@ export default function Review() {
         method: 'POST',
         body: { kind: 'review', source: 'hybrid' },
       })
-      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, { method: 'POST' })
+      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, {
+        method: 'POST',
+      })
       qc.invalidateQueries()
       router.push(`/run/${res.runner.attempt.id}`)
     } catch (e) {
@@ -58,7 +60,11 @@ export default function Review() {
   if (!exam || !examId) {
     return (
       <div className="page">
-        <Empty icon="book" title="还没有添加想学习的考试" desc="去首页「考试分类」挑选想备考的考试，开始练习后系统会按遗忘曲线为你安排复习。">
+        <Empty
+          icon="book"
+          title="还没有添加想学习的考试"
+          desc="去首页「考试分类」挑选想备考的考试，开始练习后系统会按遗忘曲线为你安排复习。"
+        >
           <Link href="/#directory" className="btn btn-primary">
             <Icon name="search" size={15} /> 去添加考试
           </Link>
@@ -75,12 +81,22 @@ export default function Review() {
         <div>
           <div className="eyebrow">{exam.name}</div>
           <h1 className="page-title">间隔复习</h1>
-          <p className="page-sub">在知识点即将被遗忘时复习一次：答对就拉长间隔，答错会在 12 小时后重新到期。</p>
+          <p className="page-sub">
+            在知识点即将被遗忘时复习一次：答对就拉长间隔，答错会在 12 小时后重新到期。
+          </p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-primary" onClick={startReview} disabled={busy || (data?.due_count ?? 0) === 0}>
+          <button
+            className="btn btn-primary"
+            onClick={startReview}
+            disabled={busy || (data?.due_count ?? 0) === 0}
+          >
             {busy ? <Spinner size={15} /> : <Icon name="review" size={15} />}
-            {busy ? '正在组卷…' : data?.due_count ? `开始今日复习（${data.due_count}）` : '今日复习已清空'}
+            {busy
+              ? '正在组卷…'
+              : data?.due_count
+                ? `开始今日复习（${data.due_count}）`
+                : '今日复习已清空'}
           </button>
         </div>
       </div>
@@ -121,13 +137,19 @@ export default function Review() {
               <div className="card-head">
                 <div>
                   <h3 className="card-title">今日到期知识点</h3>
-                  <p className="card-sub">按「逾期时长 × 重要度 + 错题 + 掌握度」排序，优先复习排在前面的</p>
+                  <p className="card-sub">
+                    按「逾期时长 × 重要度 + 错题 + 掌握度」排序，优先复习排在前面的
+                  </p>
                 </div>
                 {due.length > 0 && <span className="chip chip-warm">{due.length} 个</span>}
               </div>
 
               {due.length === 0 ? (
-                <Empty icon="award" title="今日复习已清空" desc="没有到期的知识点。可以去模拟考试或学习教材，提前巩固薄弱点。">
+                <Empty
+                  icon="award"
+                  title="今日复习已清空"
+                  desc="没有到期的知识点。可以去模拟考试或学习教材，提前巩固薄弱点。"
+                >
                   <Link href="/center/mock" className="btn btn-primary">
                     <Icon name="papers" size={15} /> 去模拟考试
                   </Link>
@@ -137,7 +159,11 @@ export default function Review() {
                   {due.map((item, i) => {
                     const overdue = item.overdue_days ?? 0
                     return (
-                      <Link href={`/center/mastery?kp=${item.kp_id}`} className="due-item" key={item.kp_id}>
+                      <Link
+                        href={`/center/mastery?kp=${item.kp_id}`}
+                        className="due-item"
+                        key={item.kp_id}
+                      >
                         <span className="weak-rank num">{String(i + 1).padStart(2, '0')}</span>
                         <span className="due-main">
                           <span className="due-name">
@@ -148,7 +174,9 @@ export default function Review() {
                           <MasteryBar value={item.mastery} level={item.level} />
                         </span>
                         <span className="due-side">
-                          <span className={`pill ${overdue > 0 ? 'pill-rose' : 'pill-warm'}`}>{overdue > 0 ? `逾期 ${overdue} 天` : '今日到期'}</span>
+                          <span className={`pill ${overdue > 0 ? 'pill-rose' : 'pill-warm'}`}>
+                            {overdue > 0 ? `逾期 ${overdue} 天` : '今日到期'}
+                          </span>
                           <span className="due-pct num">{Math.round(item.mastery)}%</span>
                           <LevelBadge level={item.level} />
                         </span>
@@ -169,10 +197,21 @@ export default function Review() {
                 </div>
                 <div className="upcoming-chart">
                   {upcoming.map((u, i) => (
-                    <button key={u.date} type="button" className={`up-col ${i === selectedDay ? 'on' : ''}`} onClick={() => setSelectedDay(i)} title={`${u.label}：${u.count} 个知识点`}>
+                    <button
+                      key={u.date}
+                      type="button"
+                      className={`up-col ${i === selectedDay ? 'on' : ''}`}
+                      onClick={() => setSelectedDay(i)}
+                      title={`${u.label}：${u.count} 个知识点`}
+                    >
                       <span className="up-count num">{u.count > 0 ? u.count : ''}</span>
                       <span className="up-bar-wrap">
-                        <span className="up-bar" style={{ height: `${u.count > 0 ? Math.max(8, (u.count / maxUpcoming) * 100) : 2}%` }} />
+                        <span
+                          className="up-bar"
+                          style={{
+                            height: `${u.count > 0 ? Math.max(8, (u.count / maxUpcoming) * 100) : 2}%`,
+                          }}
+                        />
                       </span>
                       <span className="up-label">{u.label}</span>
                     </button>
@@ -193,7 +232,9 @@ export default function Review() {
                             {n}
                           </span>
                         ))}
-                        {day.count > day.kps.length && <span className="muted small">等共 {day.count} 个</span>}
+                        {day.count > day.kps.length && (
+                          <span className="muted small">等共 {day.count} 个</span>
+                        )}
                       </div>
                     )}
                   </div>
@@ -203,8 +244,13 @@ export default function Review() {
               <section className="card card-pad review-how">
                 <h3 className="card-title">复习是怎么安排的？</h3>
                 <ul className="tip-list">
-                  <li>每答对一次，间隔按 <b>1 → 3 → 7 → 15 → 30 → 60 天</b> 逐步拉长；答得越稳，间隔越长。</li>
-                  <li>答错或未作答，知识点会在 <b>12 小时后</b>重新到期，并降低下次的间隔。</li>
+                  <li>
+                    每答对一次，间隔按 <b>1 → 3 → 7 → 15 → 30 → 60 天</b>{' '}
+                    逐步拉长；答得越稳，间隔越长。
+                  </li>
+                  <li>
+                    答错或未作答，知识点会在 <b>12 小时后</b>重新到期，并降低下次的间隔。
+                  </li>
                   <li>错题本里连续答对 2 次，错题会自动移出「待攻克」。</li>
                   <li>复习卷只抽到期的知识点，题量小、频次高，比考前突击记得更牢。</li>
                 </ul>

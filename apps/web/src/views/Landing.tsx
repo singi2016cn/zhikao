@@ -61,7 +61,9 @@ export default function Landing() {
     if (busyId !== null) return
     setBusyId(paper.id)
     try {
-      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, { method: 'POST' })
+      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, {
+        method: 'POST',
+      })
       if (examId) await recordStudy(examId)
       setExamId(examId)
       qc.invalidateQueries()
@@ -107,10 +109,22 @@ export default function Landing() {
               .filter((it) => {
                 if (!q) return true
                 const examWords = it.exams.flatMap((e) => [e.name, e.short_name ?? ''])
-                return norm([it.name, it.department ?? '', it.type_label, it.track_label, ...it.subitems, ...examWords, it.note ?? ''].join('')).includes(q)
+                return norm(
+                  [
+                    it.name,
+                    it.department ?? '',
+                    it.type_label,
+                    it.track_label,
+                    ...it.subitems,
+                    ...examWords,
+                    it.note ?? '',
+                  ].join(''),
+                ).includes(q)
               })
               .slice()
-              .sort((a, b) => (sortBy === 'hot' ? (a.popularity ?? 999) - (b.popularity ?? 999) : a.seq - b.seq)),
+              .sort((a, b) =>
+                sortBy === 'hot' ? (a.popularity ?? 999) - (b.popularity ?? 999) : a.seq - b.seq,
+              ),
           }))
           .filter((ty) => ty.items.length > 0)
         return { ...t, types, shown: types.reduce((n, ty) => n + ty.items.length, 0) }
@@ -147,7 +161,11 @@ export default function Landing() {
             热门试卷
           </a>
           {user ? (
-            <Link href="/center" className="btn btn-ghost btn-sm" title={`${user.name} · ${user.email}`}>
+            <Link
+              href="/center"
+              className="btn btn-ghost btn-sm"
+              title={`${user.name} · ${user.email}`}
+            >
               <span className="landing-avatar">{user.name.slice(0, 1).toUpperCase()}</span> 个人中心
             </Link>
           ) : (
@@ -155,7 +173,12 @@ export default function Landing() {
               <Icon name="user" size={15} /> 登录 / 注册
             </Link>
           )}
-          <button className="icon-btn" onClick={toggleTheme} aria-label="切换主题" title="切换浅色 / 深色">
+          <button
+            className="icon-btn"
+            onClick={toggleTheme}
+            aria-label="切换主题"
+            title="切换浅色 / 深色"
+          >
             <Icon name="sun" size={17} className="theme-sun" />
             <Icon name="moon" size={17} className="theme-moon" />
           </button>
@@ -170,13 +193,15 @@ export default function Landing() {
               把薄弱处，<em>一处一处</em>点亮。
             </h1>
             <p className="landing-lead">
-              覆盖国家职业资格目录全部 73 项考试方向，围绕考试大纲动态组卷，按你的掌握程度推送练习与复习，把时间花在真正没掌握的地方。
+              覆盖国家职业资格目录全部 73
+              项考试方向，围绕考试大纲动态组卷，按你的掌握程度推送练习与复习，把时间花在真正没掌握的地方。
             </p>
             <div className="landing-cta">
               <Link href="/center" className="btn btn-primary btn-lg">
                 {lastExam ? (
                   <>
-                    继续学习 · {lastExam.short_name || lastExam.name} <Icon name="arrowRight" size={16} />
+                    继续学习 · {lastExam.short_name || lastExam.name}{' '}
+                    <Icon name="arrowRight" size={16} />
                   </>
                 ) : (
                   <>
@@ -192,7 +217,10 @@ export default function Landing() {
               <p className="landing-guest-note">
                 <Icon name="info" size={14} />
                 <span>
-                  无需登录即可体验，记录保存在本浏览器；<Link href="/login" className="link">登录 / 注册</Link>
+                  无需登录即可体验，记录保存在本浏览器；
+                  <Link href="/login" className="link">
+                    登录 / 注册
+                  </Link>
                   后可长期保存、换设备接着学。
                 </span>
               </p>
@@ -251,7 +279,10 @@ export default function Landing() {
               <section id="exams" className="landing-section">
                 <div className="landing-section-head">
                   <h2 className="section-title">开放学习</h2>
-                  <span className="section-hint">全部 73 项目录项均已上线；会计类区分初级 / 中级 / 高级会计与注册会计师，默认推荐最新年份考纲、教材与试卷</span>
+                  <span className="section-hint">
+                    全部 73 项目录项均已上线；会计类区分初级 / 中级 /
+                    高级会计与注册会计师，默认推荐最新年份考纲、教材与试卷
+                  </span>
                 </div>
                 {exams.length === 1 ? (
                   <ExamFeatureCard exam={exams[0]} onEnter={() => enterExam(exams[0])} />
@@ -264,11 +295,15 @@ export default function Landing() {
                             <h3>{exam.name}</h3>
                             <div className="exam-card-tags">
                               <span className="chip">{exam.category}</span>
-                              {exam.short_name && <span className="chip chip-soft">{exam.short_name}</span>}
+                              {exam.short_name && (
+                                <span className="chip chip-soft">{exam.short_name}</span>
+                              )}
                             </div>
                           </div>
                           <Ring value={exam.mastery_avg} size={78} stroke={7}>
-                            <span className="num landing-ring-num">{Math.round(exam.mastery_avg)}%</span>
+                            <span className="num landing-ring-num">
+                              {Math.round(exam.mastery_avg)}%
+                            </span>
                           </Ring>
                         </div>
                         {exam.description && <p className="exam-card-desc">{exam.description}</p>}
@@ -292,10 +327,14 @@ export default function Landing() {
                         </div>
                         <div className="exam-card-foot">
                           <span className="exam-card-date">
-                            <Icon name="clock" size={14} /> {exam.duration_min} 分钟 · 及格线 {Math.round(exam.pass_ratio * 100)}%
+                            <Icon name="clock" size={14} /> {exam.duration_min} 分钟 · 及格线{' '}
+                            {Math.round(exam.pass_ratio * 100)}%
                           </span>
                           <div className="exam-card-actions">
-                            <button className="btn btn-primary btn-sm" onClick={() => enterExam(exam)}>
+                            <button
+                              className="btn btn-primary btn-sm"
+                              onClick={() => enterExam(exam)}
+                            >
                               开始学习 <Icon name="arrowRight" size={14} />
                             </button>
                           </div>
@@ -311,7 +350,8 @@ export default function Landing() {
               <div className="landing-section-head">
                 <h2 className="section-title">考试分类</h2>
                 <span className="section-hint">
-                  依据{directory.edition}，共 {directory.stats.total} 项职业资格，按大类与资格类别浏览
+                  依据{directory.edition}，共 {directory.stats.total}{' '}
+                  项职业资格，按大类与资格类别浏览
                 </span>
               </div>
 
@@ -345,13 +385,19 @@ export default function Landing() {
 
                 <div className="dir-toolbar">
                   <div className="dir-seg" role="tablist" aria-label="资格大类">
-                    {(
-                      [
-                        { key: 'all' as TrackFilter, label: '全部', count: directory.stats.total },
-                        { key: 'tech' as TrackFilter, label: '专业技术人员', count: directory.stats.tech },
-                        { key: 'skill' as TrackFilter, label: '技能人员', count: directory.stats.skill },
-                      ]
-                    ).map((o) => (
+                    {[
+                      { key: 'all' as TrackFilter, label: '全部', count: directory.stats.total },
+                      {
+                        key: 'tech' as TrackFilter,
+                        label: '专业技术人员',
+                        count: directory.stats.tech,
+                      },
+                      {
+                        key: 'skill' as TrackFilter,
+                        label: '技能人员',
+                        count: directory.stats.skill,
+                      },
+                    ].map((o) => (
                       <button
                         key={o.key}
                         type="button"
@@ -375,20 +421,27 @@ export default function Landing() {
                       aria-label="搜索职业资格"
                     />
                     {query && (
-                      <button type="button" className="dir-search-clear" onClick={() => setQuery('')} aria-label="清空搜索">
+                      <button
+                        type="button"
+                        className="dir-search-clear"
+                        onClick={() => setQuery('')}
+                        aria-label="清空搜索"
+                      >
                         <Icon name="x" size={13} />
                       </button>
                     )}
                   </label>
 
                   <div className="dir-types" role="group" aria-label="资格类别">
-                    {(
-                      [
-                        { key: 'all' as TypeFilter, label: '全部类别', count: scoped.total },
-                        { key: 'admission' as TypeFilter, label: '准入类', count: scoped.admission },
-                        { key: 'evaluation' as TypeFilter, label: '水平评价类', count: scoped.evaluation },
-                      ]
-                    ).map((o) => (
+                    {[
+                      { key: 'all' as TypeFilter, label: '全部类别', count: scoped.total },
+                      { key: 'admission' as TypeFilter, label: '准入类', count: scoped.admission },
+                      {
+                        key: 'evaluation' as TypeFilter,
+                        label: '水平评价类',
+                        count: scoped.evaluation,
+                      },
+                    ].map((o) => (
                       <button
                         key={o.key}
                         type="button"
@@ -408,8 +461,12 @@ export default function Landing() {
                   <span>
                     {filtered ? (
                       <>
-                        {track !== 'all' && <em>{directory.tracks.find((t) => t.key === track)?.name}</em>}
-                        {type !== 'all' && <em>{type === 'admission' ? '准入类' : '水平评价类'}</em>}
+                        {track !== 'all' && (
+                          <em>{directory.tracks.find((t) => t.key === track)?.name}</em>
+                        )}
+                        {type !== 'all' && (
+                          <em>{type === 'admission' ? '准入类' : '水平评价类'}</em>
+                        )}
                         {query.trim() && <em>“{query.trim()}”</em>}
                         共找到 <b className="num">{matched}</b> 项
                       </>
@@ -449,7 +506,11 @@ export default function Landing() {
                 </div>
 
                 {visible.length === 0 ? (
-                  <Empty icon="search" title="没有找到匹配的职业资格" desc="换个关键词试试，或清除筛选查看全部 73 项。">
+                  <Empty
+                    icon="search"
+                    title="没有找到匹配的职业资格"
+                    desc="换个关键词试试，或清除筛选查看全部 73 项。"
+                  >
                     <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
                       清除筛选
                     </button>
@@ -460,14 +521,18 @@ export default function Landing() {
                       <div className="dir-track" key={t.key}>
                         <div className="dir-track-head">
                           <div className="dir-track-title">
-                            <span className="dir-track-no num">{t.key === 'tech' ? '一' : '二'}</span>
+                            <span className="dir-track-no num">
+                              {t.key === 'tech' ? '一' : '二'}
+                            </span>
                             <h3>{t.name}</h3>
                             <span className="dir-track-count">
                               {filtered ? `命中 ${t.shown} / ${t.count} 项` : `${t.count} 项`}
                             </span>
                           </div>
                           {!filtered && (
-                            <span className="dir-track-meta">{t.types.map((ty) => `${ty.name} ${ty.count} 项`).join(' · ')}</span>
+                            <span className="dir-track-meta">
+                              {t.types.map((ty) => `${ty.name} ${ty.count} 项`).join(' · ')}
+                            </span>
                           )}
                         </div>
                         {t.types.map((ty) => (
@@ -475,7 +540,9 @@ export default function Landing() {
                             <div className="dir-type-head">
                               <span className={`dir-type-tag is-${ty.key}`}>{ty.name}</span>
                               <span className="dir-type-count">
-                                {filtered ? `命中 ${ty.items.length} / ${ty.count} 项` : `${ty.count} 项`}
+                                {filtered
+                                  ? `命中 ${ty.items.length} / ${ty.count} 项`
+                                  : `${ty.count} 项`}
                               </span>
                             </div>
                             <div className="dir-grid">
@@ -503,7 +570,11 @@ export default function Landing() {
                 <span className="section-hint">可直接开考的模拟卷与标准卷，交卷即出成绩与诊断</span>
               </div>
               {hot.length === 0 ? (
-                <Empty icon="papers" title="暂无试卷" desc="进入个人中心，系统会根据你的掌握程度动态组卷。" />
+                <Empty
+                  icon="papers"
+                  title="暂无试卷"
+                  desc="进入个人中心，系统会根据你的掌握程度动态组卷。"
+                />
               ) : (
                 <div className="hot-grid">
                   {hot.map((paper) => (
@@ -541,24 +612,40 @@ export default function Landing() {
                         <div className="hot-paper-last">
                           最近成绩{' '}
                           <b className="num">
-                            {fmtScore(paper.latest_submitted.score)}/{fmtScore(paper.latest_submitted.total_score)}
+                            {fmtScore(paper.latest_submitted.score)}/
+                            {fmtScore(paper.latest_submitted.total_score)}
                           </b>{' '}
                           · {fmtDate(paper.latest_submitted.submitted_at)}
                         </div>
                       )}
                       <div className="hot-paper-actions">
                         {paper.active_attempt ? (
-                          <button className="btn btn-primary btn-sm" onClick={() => startPaper(paper)}>
-                            <Icon name="play" size={14} /> 继续作答（{paper.active_attempt.answered}/{paper.question_count}）
+                          <button
+                            className="btn btn-primary btn-sm"
+                            onClick={() => startPaper(paper)}
+                          >
+                            <Icon name="play" size={14} /> 继续作答（{paper.active_attempt.answered}
+                            /{paper.question_count}）
                           </button>
                         ) : (
-                          <button className="btn btn-primary btn-sm" onClick={() => startPaper(paper)} disabled={busyId !== null}>
-                            {busyId === paper.id ? <span className="spinner" /> : <Icon name="play" size={14} />}
+                          <button
+                            className="btn btn-primary btn-sm"
+                            onClick={() => startPaper(paper)}
+                            disabled={busyId !== null}
+                          >
+                            {busyId === paper.id ? (
+                              <span className="spinner" />
+                            ) : (
+                              <Icon name="play" size={14} />
+                            )}
                             {paper.latest_submitted ? '再考一次' : '开始考试'}
                           </button>
                         )}
                         {paper.latest_submitted && (
-                          <Link href={`/center/report/${paper.latest_submitted.id}`} className="btn btn-ghost btn-sm">
+                          <Link
+                            href={`/center/report/${paper.latest_submitted.id}`}
+                            className="btn btn-ghost btn-sm"
+                          >
                             查看报告
                           </Link>
                         )}
@@ -578,7 +665,10 @@ export default function Landing() {
           <b>知考</b>
           <span>智能备考</span>
         </div>
-        <span>考试分类依据《国家职业资格目录（2021年版）》及 2026 年新纳入的养老服务师整理；考试、题库与 AI 模型由管理后台统一维护。</span>
+        <span>
+          考试分类依据《国家职业资格目录（2021年版）》及 2026 年新纳入的养老服务师整理；考试、题库与
+          AI 模型由管理后台统一维护。
+        </span>
       </footer>
 
       <DirectoryDetailModal
@@ -594,7 +684,10 @@ export default function Landing() {
 /** 会计专业技术资格（初级/中级/高级）、注册会计师、税务师之间的财会证书互通入口 */
 const ACCOUNTING_DIR_KEYS = ['tech:38', 'tech:4', 'tech:50'] as const
 
-function relatedExamsFor(item: DirectoryItem, directory: HomeData['directory'] | undefined): { exam: ExamSummary; item: DirectoryItem }[] {
+function relatedExamsFor(
+  item: DirectoryItem,
+  directory: HomeData['directory'] | undefined,
+): { exam: ExamSummary; item: DirectoryItem }[] {
   if (!directory) return []
   const key = `${item.track}:${item.seq}`
   if (!(ACCOUNTING_DIR_KEYS as readonly string[]).includes(key)) return []
@@ -626,13 +719,20 @@ function DirectoryCard({ item, onOpen }: { item: DirectoryItem; onOpen: () => vo
       type="button"
       className={`dir-item${exam ? ' is-online' : ''}${multi ? ' is-multi' : ''}`}
       onClick={onOpen}
-      title={multi ? `已上线 ${item.exams.length} 个方向（${item.exams.map((e) => e.short_name || e.name).join('、')}），点击查看介绍与订阅提醒` : '点击查看考试介绍、最近一场考试与报名提醒订阅'}
+      title={
+        multi
+          ? `已上线 ${item.exams.length} 个方向（${item.exams.map((e) => e.short_name || e.name).join('、')}），点击查看介绍与订阅提醒`
+          : '点击查看考试介绍、最近一场考试与报名提醒订阅'
+      }
     >
       <span className="dir-item-top">
         <span className="dir-item-top-left">
           <span className="dir-seq num">{String(item.seq).padStart(2, '0')}</span>
           {item.is_hot && (
-            <span className="dir-hot" title={item.popularity ? `报考热度第 ${item.popularity} 位` : '热门职业资格'}>
+            <span
+              className="dir-hot"
+              title={item.popularity ? `报考热度第 ${item.popularity} 位` : '热门职业资格'}
+            >
               <Icon name="flame" size={11} /> 热门
             </span>
           )}
@@ -754,14 +854,18 @@ function DirectoryDetailModal({
     setSubError(null)
     setSubBusy(false)
     const saved = readSubs()[subKey(item.id, firstExam)] ?? null
-    setSubscribed(saved && (!user || saved.email.toLowerCase() === user.email.toLowerCase()) ? saved : null)
+    setSubscribed(
+      saved && (!user || saved.email.toLowerCase() === user.email.toLowerCase()) ? saved : null,
+    )
   }, [item?.id, user?.email])
 
   // 切换订阅方向时同步已订阅状态
   useEffect(() => {
     if (!item) return
     const saved = readSubs()[subKey(item.id, examChoice)] ?? null
-    setSubscribed(saved && (!user || saved.email.toLowerCase() === user.email.toLowerCase()) ? saved : null)
+    setSubscribed(
+      saved && (!user || saved.email.toLowerCase() === user.email.toLowerCase()) ? saved : null,
+    )
     setSubError(null)
   }, [examChoice, user?.email])
 
@@ -817,7 +921,9 @@ function DirectoryDetailModal({
       {item && (
         <div className="dir-detail">
           <div className="dir-detail-tags">
-            <span className={`chip ${item.type === 'admission' ? 'chip-warm' : 'chip-jade'}`}>{item.type_label}</span>
+            <span className={`chip ${item.type === 'admission' ? 'chip-warm' : 'chip-jade'}`}>
+              {item.type_label}
+            </span>
             <span className="chip chip-soft">{item.track_label}</span>
             <span className="chip chip-soft">
               {item.track === 'tech' ? '专业技术' : '技能人员'} · 第 {item.seq} 项
@@ -901,7 +1007,9 @@ function DirectoryDetailModal({
                 </span>
               </div>
               {days !== null && days >= 0 && (
-                <span className="chip chip-warm">{days === 0 ? '今天开考' : `还有 ${days} 天`}</span>
+                <span className="chip chip-warm">
+                  {days === 0 ? '今天开考' : `还有 ${days} 天`}
+                </span>
               )}
             </div>
             <div className="dir-exam-grid">
@@ -963,7 +1071,9 @@ function DirectoryDetailModal({
                     <span>订阅方向</span>
                     <select
                       value={examChoice ?? ''}
-                      onChange={(e) => setExamChoice(e.target.value ? Number(e.target.value) : null)}
+                      onChange={(e) =>
+                        setExamChoice(e.target.value ? Number(e.target.value) : null)
+                      }
                       disabled={subBusy}
                     >
                       {linked.map((ex) => (
@@ -1015,8 +1125,14 @@ function DirectoryDetailModal({
           {linked.length > 0 ? (
             <div className="dir-levels">
               <div className="dir-levels-head">
-                <b>{isAccountingGroup ? '选择会计资格等级（初级 / 中级 / 高级）' : `已上线考试（${linked.length}）`}</b>
-                <span className="muted small">已上线 {linked.length} 个方向，进度按考试独立记录</span>
+                <b>
+                  {isAccountingGroup
+                    ? '选择会计资格等级（初级 / 中级 / 高级）'
+                    : `已上线考试（${linked.length}）`}
+                </b>
+                <span className="muted small">
+                  已上线 {linked.length} 个方向，进度按考试独立记录
+                </span>
               </div>
               <div className="dir-level-list">
                 {linked.map((ex, i) => (
@@ -1024,7 +1140,9 @@ function DirectoryDetailModal({
                     <div className="dir-level-main">
                       <div className="dir-level-title">
                         <b>{ex.short_name || ex.name}</b>
-                        {i === 0 && isAccountingGroup && <span className="chip chip-jade xs">入门首选</span>}
+                        {i === 0 && isAccountingGroup && (
+                          <span className="chip chip-jade xs">入门首选</span>
+                        )}
                         <span className="muted small">{ex.name}</span>
                       </div>
                       <div className="dir-level-meta">
@@ -1053,7 +1171,8 @@ function DirectoryDetailModal({
                 ))}
               </div>
               <p className="dir-level-year-tip muted small">
-                大纲、教材、试卷与习题默认推荐最新年份（当前 {new Date().getFullYear()} 年）；往年大纲/教材与往年试卷、习题可在学习教材页或模拟考试页切换年份或搜索查看。
+                大纲、教材、试卷与习题默认推荐最新年份（当前 {new Date().getFullYear()}{' '}
+                年）；往年大纲/教材与往年试卷、习题可在学习教材页或模拟考试页切换年份或搜索查看。
               </p>
             </div>
           ) : (
@@ -1091,7 +1210,8 @@ function DirectoryDetailModal({
                     </div>
                     <span className="dir-related-name">{ex.name}</span>
                     <small className="muted">
-                      目录{srcItem.track === 'tech' ? '专业技术' : '技能'}第 {srcItem.seq} 项 · {ex.kps_count} 知识点 · {ex.questions_count} 题
+                      目录{srcItem.track === 'tech' ? '专业技术' : '技能'}第 {srcItem.seq} 项 ·{' '}
+                      {ex.kps_count} 知识点 · {ex.questions_count} 题
                     </small>
                   </button>
                 ))}
@@ -1142,7 +1262,8 @@ function ExamFeatureCard({ exam, onEnter }: { exam: ExamSummary; onEnter: () => 
         </div>
         <div className="exam-feature-foot">
           <span className="exam-card-date">
-            <Icon name="clock" size={14} /> 考试时长 {exam.duration_min} 分钟 · 及格线 {Math.round(exam.pass_ratio * 100)}%
+            <Icon name="clock" size={14} /> 考试时长 {exam.duration_min} 分钟 · 及格线{' '}
+            {Math.round(exam.pass_ratio * 100)}%
           </span>
           <button className="btn btn-primary" onClick={onEnter}>
             开始学习 <Icon name="arrowRight" size={15} />

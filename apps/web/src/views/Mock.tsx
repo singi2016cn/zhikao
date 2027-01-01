@@ -27,7 +27,8 @@ const REC_NOTE: Record<string, string> = {
   mock: '掌握度不错，用整卷检验真实水平',
 }
 
-const totalQuestions = (c: Counts) => (c.single ?? 0) + (c.multiple ?? 0) + (c.judge ?? 0) + (c.short ?? 0)
+const totalQuestions = (c: Counts) =>
+  (c.single ?? 0) + (c.multiple ?? 0) + (c.judge ?? 0) + (c.short ?? 0)
 
 /** 进行中置顶 → 未作答 → 已提交；组内按新建时间倒序 */
 function paperRank(p: PaperSummary): number {
@@ -38,8 +39,18 @@ function paperRank(p: PaperSummary): number {
 
 export default function Mock() {
   const { exam, examId, isLoading: examLoading } = useCurrentExam()
-  const { data: detailData, isLoading: detailLoading, error: detailError, refetch: refetchDetail } = useExamDetail(examId)
-  const { data: paperData, isLoading: papersLoading, error: papersError, refetch: refetchPapers } = useQuery({
+  const {
+    data: detailData,
+    isLoading: detailLoading,
+    error: detailError,
+    refetch: refetchDetail,
+  } = useExamDetail(examId)
+  const {
+    data: paperData,
+    isLoading: papersLoading,
+    error: papersError,
+    refetch: refetchPapers,
+  } = useQuery({
     queryKey: ['papers', examId],
     queryFn: () => api<{ papers: PaperSummary[] }>(`/exams/${examId}/papers`),
     enabled: !!examId,
@@ -55,7 +66,9 @@ export default function Mock() {
 
   const templates = useMemo<Template[]>(() => {
     const all = detailData?.exam.templates ?? []
-    return TEMPLATE_ORDER.map((id) => all.find((t) => t.id === id)).filter((t): t is Template => !!t)
+    return TEMPLATE_ORDER.map((id) => all.find((t) => t.id === id)).filter(
+      (t): t is Template => !!t,
+    )
   }, [detailData])
 
   const papers = useMemo(() => {
@@ -76,7 +89,8 @@ export default function Mock() {
 
   const defaultYear = years[0] ?? detailData?.exam?.default_year ?? null
   // 未手动选择时默认最新年份；选「全部年份」为 'all'
-  const activeYear: number | 'all' | null = yearChoice === null ? (defaultYear ?? 'all') : yearChoice
+  const activeYear: number | 'all' | null =
+    yearChoice === null ? (defaultYear ?? 'all') : yearChoice
 
   // 切换考试时回到最新年份
   useEffect(() => {
@@ -101,7 +115,8 @@ export default function Mock() {
         // 作答中的试卷不隐藏，避免用户找不到继续作答入口
         if (!sameYear && !p.active_attempt) return false
       }
-      if (kw && !p.title.toLowerCase().includes(kw) && !String(p.year ?? '').includes(kw)) return false
+      if (kw && !p.title.toLowerCase().includes(kw) && !String(p.year ?? '').includes(kw))
+        return false
       return true
     })
   }, [papers, activeYear, kw])
@@ -118,10 +133,14 @@ export default function Mock() {
         body: {
           kind: tpl.id,
           source: 'hybrid',
-          ...(activeYear !== 'all' && activeYear !== null ? { year: activeYear } : { any_year: true }),
+          ...(activeYear !== 'all' && activeYear !== null
+            ? { year: activeYear }
+            : { any_year: true }),
         },
       })
-      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, { method: 'POST' })
+      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, {
+        method: 'POST',
+      })
       qc.invalidateQueries()
       router.push(`/run/${res.runner.attempt.id}`)
     } catch (e) {
@@ -138,7 +157,9 @@ export default function Mock() {
     if (busy) return
     setBusy(`p-${paper.id}`)
     try {
-      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, { method: 'POST' })
+      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, {
+        method: 'POST',
+      })
       qc.invalidateQueries()
       router.push(`/run/${res.runner.attempt.id}`)
     } catch (e) {
@@ -168,7 +189,11 @@ export default function Mock() {
   if (!exam || !examId) {
     return (
       <div className="page">
-        <Empty icon="book" title="还没有添加想学习的考试" desc="去首页「考试分类」挑选想备考的考试，点击「开始学习」后就会出现在你的学习台。">
+        <Empty
+          icon="book"
+          title="还没有添加想学习的考试"
+          desc="去首页「考试分类」挑选想备考的考试，点击「开始学习」后就会出现在你的学习台。"
+        >
           <Link href="/#directory" className="btn btn-primary">
             <Icon name="search" size={15} /> 去添加考试
           </Link>
@@ -185,7 +210,9 @@ export default function Mock() {
         <div>
           <div className="eyebrow">{exam.name}</div>
           <h1 className="page-title">模拟考试</h1>
-          <p className="page-sub">一键动态组卷，无需手动配置题量：系统根据你的掌握程度抽题，交卷后立即出分并定位薄弱点。</p>
+          <p className="page-sub">
+            一键动态组卷，无需手动配置题量：系统根据你的掌握程度抽题，交卷后立即出分并定位薄弱点。
+          </p>
         </div>
         <div className="page-actions">
           <Link href="/center/study" className="btn btn-ghost">
@@ -199,7 +226,9 @@ export default function Mock() {
           <div className="mock-year-head">
             <div>
               <b>年份选择</b>
-              <span className="mock-year-hint">默认推荐最新年份的试卷与习题；往年试卷可切换年份或搜索查看</span>
+              <span className="mock-year-hint">
+                默认推荐最新年份的试卷与习题；往年试卷可切换年份或搜索查看
+              </span>
             </div>
             <div className="year-tabs" role="tablist" aria-label="选择年份">
               {years.map((y) => (
@@ -232,7 +261,9 @@ export default function Mock() {
               <span>当前显示全部年份试卷，快速开考将跨年份抽题。</span>
             ) : (
               <span>
-                当前聚焦 <b className="num">{activeYear}</b> 年：下方试卷记录优先展示 {activeYear} 年试卷，「快速开考」也将优先抽取 {activeYear} 年题目（同年题不足时自动用其他年份题补足）。
+                当前聚焦 <b className="num">{activeYear}</b> 年：下方试卷记录优先展示 {activeYear}{' '}
+                年试卷，「快速开考」也将优先抽取 {activeYear}{' '}
+                年题目（同年题不足时自动用其他年份题补足）。
               </span>
             )}
           </div>
@@ -256,7 +287,10 @@ export default function Mock() {
               const meta = TEMPLATE_META[tpl.id] ?? { icon: 'papers', tip: tpl.desc }
               const rec = tpl.id === recommended
               return (
-                <article className={`mock-card card mock-card-${tpl.id} ${rec ? 'is-rec' : ''}`} key={tpl.id}>
+                <article
+                  className={`mock-card card mock-card-${tpl.id} ${rec ? 'is-rec' : ''}`}
+                  key={tpl.id}
+                >
                   <div className="mock-card-top">
                     <span className="mock-icon">
                       <Icon name={meta.icon} size={20} />
@@ -284,11 +318,20 @@ export default function Mock() {
                       <b className="num">{tpl.minutes}</b> 分钟
                     </span>
                     <span className="mock-card-mix">
-                      单选 {tpl.counts.single} · 多选 {tpl.counts.multiple} · 判断 {tpl.counts.judge}
+                      单选 {tpl.counts.single} · 多选 {tpl.counts.multiple} · 判断{' '}
+                      {tpl.counts.judge}
                     </span>
                   </div>
-                  <button className={`btn btn-block ${rec ? 'btn-primary' : 'btn-ghost mock-btn-soft'}`} onClick={() => createAndStart(tpl)} disabled={busy !== null}>
-                    {busy === `new-${tpl.id}` ? <Spinner size={15} /> : <Icon name="play" size={14} />}
+                  <button
+                    className={`btn btn-block ${rec ? 'btn-primary' : 'btn-ghost mock-btn-soft'}`}
+                    onClick={() => createAndStart(tpl)}
+                    disabled={busy !== null}
+                  >
+                    {busy === `new-${tpl.id}` ? (
+                      <Spinner size={15} />
+                    ) : (
+                      <Icon name="play" size={14} />
+                    )}
                     {busy === `new-${tpl.id}` ? '正在动态组卷…' : `开始${tpl.name}`}
                   </button>
                 </article>
@@ -303,8 +346,11 @@ export default function Mock() {
           <div>
             <h3 className="card-title">试卷记录</h3>
             <p className="card-sub">
-              {activeYear === 'all' ? `共 ${papers.length} 份` : `${activeYear} 年显示 ${visiblePapers.length} 份（全部年份共 ${papers.length} 份）`}
-              {activeCount > 0 ? ` · ${activeCount} 份作答中` : ''} · 官方展示卷可直接作答，自组卷可删除
+              {activeYear === 'all'
+                ? `共 ${papers.length} 份`
+                : `${activeYear} 年显示 ${visiblePapers.length} 份（全部年份共 ${papers.length} 份）`}
+              {activeCount > 0 ? ` · ${activeCount} 份作答中` : ''} ·
+              官方展示卷可直接作答，自组卷可删除
             </p>
           </div>
           {years.length > 0 && (
@@ -317,7 +363,12 @@ export default function Mock() {
                 aria-label="搜索试卷"
               />
               {paperQuery && (
-                <button type="button" className="search-clear" onClick={() => setPaperQuery('')} aria-label="清空试卷搜索">
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() => setPaperQuery('')}
+                  aria-label="清空试卷搜索"
+                >
                   <Icon name="x" size={13} />
                 </button>
               )}
@@ -329,9 +380,24 @@ export default function Mock() {
         ) : papersError ? (
           <ErrorBox message={errMsg(papersError)} onRetry={() => refetchPapers()} />
         ) : visiblePapers.length === 0 ? (
-          <Empty icon="papers" title={papers.length === 0 ? '还没有试卷' : '该年份暂无匹配试卷'} desc={papers.length === 0 ? '点上方任意一种模式，系统会立即为你动态组卷。' : '可切换其他年份或“全部年份”查看往年试卷，或清空搜索关键词。'}>
+          <Empty
+            icon="papers"
+            title={papers.length === 0 ? '还没有试卷' : '该年份暂无匹配试卷'}
+            desc={
+              papers.length === 0
+                ? '点上方任意一种模式，系统会立即为你动态组卷。'
+                : '可切换其他年份或“全部年份”查看往年试卷，或清空搜索关键词。'
+            }
+          >
             {papers.length > 0 && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setYearChoice('all'); setPaperQuery('') }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setYearChoice('all')
+                  setPaperQuery('')
+                }}
+              >
                 查看全部年份试卷
               </button>
             )}
@@ -341,19 +407,27 @@ export default function Mock() {
             {visiblePapers.map((p) => {
               const latest = p.latest_submitted
               const passed = latest ? latest.score >= p.pass_score : false
-              const answeredRatio = p.active_attempt ? Math.round((p.active_attempt.answered / Math.max(1, p.question_count)) * 100) : 0
+              const answeredRatio = p.active_attempt
+                ? Math.round((p.active_attempt.answered / Math.max(1, p.question_count)) * 100)
+                : 0
               return (
                 <article className={`mock-paper ${p.active_attempt ? 'is-active' : ''}`} key={p.id}>
                   <div className="mock-paper-main">
                     <div className="mock-paper-top">
                       {p.year != null && (
-                        <span className={`pill xs ${years.length && p.year === defaultYear ? 'pill-jade' : 'pill-muted'}`} title={`${p.year} 年份试卷`}>
+                        <span
+                          className={`pill xs ${years.length && p.year === defaultYear ? 'pill-jade' : 'pill-muted'}`}
+                          title={`${p.year} 年份试卷`}
+                        >
                           {p.year} 年
                         </span>
                       )}
                       <KindTag kind={p.kind} label={p.kind_label} />
                       {p.meta?.showcase === true && (
-                        <span className="pill pill-jade mock-official" title="官方公开展示卷，所有访客都可练习，不可删除">
+                        <span
+                          className="pill pill-jade mock-official"
+                          title="官方公开展示卷，所有访客都可练习，不可删除"
+                        >
                           官方
                         </span>
                       )}
@@ -370,7 +444,10 @@ export default function Mock() {
                       {(p.attempts_count ?? 0) > 0 && <span>已作答 {p.attempts_count} 次</span>}
                     </div>
                     {p.active_attempt && (
-                      <div className="mock-paper-progress" title={`已答 ${p.active_attempt.answered}/${p.question_count}`}>
+                      <div
+                        className="mock-paper-progress"
+                        title={`已答 ${p.active_attempt.answered}/${p.question_count}`}
+                      >
                         <span style={{ width: `${answeredRatio}%` }} />
                       </div>
                     )}
@@ -382,7 +459,8 @@ export default function Mock() {
                       </span>
                     ) : latest ? (
                       <span className={`pill ${passed ? 'pill-jade' : 'pill-rose'}`}>
-                        {passed ? '通过' : '未通过'} {fmtScore(latest.score)}/{fmtScore(latest.total_score)}
+                        {passed ? '通过' : '未通过'} {fmtScore(latest.score)}/
+                        {fmtScore(latest.total_score)}
                       </span>
                     ) : (
                       <span className="pill pill-muted">未作答</span>
@@ -393,12 +471,26 @@ export default function Mock() {
                           报告
                         </Link>
                       )}
-                      <button className={`btn btn-xs ${p.active_attempt || !latest ? 'btn-primary' : 'btn-ghost'}`} onClick={() => startExisting(p)} disabled={busy !== null}>
-                        {busy === `p-${p.id}` ? <Spinner size={12} /> : <Icon name="play" size={13} />}
+                      <button
+                        className={`btn btn-xs ${p.active_attempt || !latest ? 'btn-primary' : 'btn-ghost'}`}
+                        onClick={() => startExisting(p)}
+                        disabled={busy !== null}
+                      >
+                        {busy === `p-${p.id}` ? (
+                          <Spinner size={12} />
+                        ) : (
+                          <Icon name="play" size={13} />
+                        )}
                         {p.active_attempt ? '继续作答' : latest ? '再做一次' : '开始作答'}
                       </button>
                       {p.is_owner !== false && (
-                        <button type="button" className="icon-btn mock-del" onClick={() => setDeleteTarget(p)} title="删除试卷" aria-label="删除试卷">
+                        <button
+                          type="button"
+                          className="icon-btn mock-del"
+                          onClick={() => setDeleteTarget(p)}
+                          title="删除试卷"
+                          aria-label="删除试卷"
+                        >
                           <Icon name="trash" size={14} />
                         </button>
                       )}
@@ -418,11 +510,24 @@ export default function Mock() {
         width={440}
         footer={
           <>
-            <button className="btn btn-ghost" onClick={() => setDeleteTarget(null)} disabled={busy === `del-${deleteTarget?.id}`}>
+            <button
+              className="btn btn-ghost"
+              onClick={() => setDeleteTarget(null)}
+              disabled={busy === `del-${deleteTarget?.id}`}
+            >
               取消
             </button>
-            <button className="btn btn-danger" onClick={doDelete} disabled={busy === `del-${deleteTarget?.id}`}>
-              {busy === `del-${deleteTarget?.id}` ? <Spinner size={15} /> : <Icon name="trash" size={15} />} 删除
+            <button
+              className="btn btn-danger"
+              onClick={doDelete}
+              disabled={busy === `del-${deleteTarget?.id}`}
+            >
+              {busy === `del-${deleteTarget?.id}` ? (
+                <Spinner size={15} />
+              ) : (
+                <Icon name="trash" size={15} />
+              )}{' '}
+              删除
             </button>
           </>
         }

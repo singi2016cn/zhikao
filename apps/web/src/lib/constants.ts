@@ -56,10 +56,30 @@ export const PAPER_KIND_COLORS: Record<string, string> = {
 export const CATEGORIES = ['职业资格考试', '学历考试', '语言考试', '技能认证', '学科课程', '其他']
 
 export const AI_PRESETS = [
-  { id: 'deepseek', name: 'DeepSeek', base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-  { id: 'qwen', name: '通义千问', base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+  {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    base_url: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+  },
+  {
+    id: 'qwen',
+    name: '通义千问',
+    base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    model: 'qwen-plus',
+  },
   { id: 'openai', name: 'OpenAI', base_url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-  { id: 'siliconflow', name: '硅基流动', base_url: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V3' },
-  { id: 'zhipu', name: '智谱 AI', base_url: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-plus' },
+  {
+    id: 'siliconflow',
+    name: '硅基流动',
+    base_url: 'https://api.siliconflow.cn/v1',
+    model: 'deepseek-ai/DeepSeek-V3',
+  },
+  {
+    id: 'zhipu',
+    name: '智谱 AI',
+    base_url: 'https://open.bigmodel.cn/api/paas/v4',
+    model: 'glm-4-plus',
+  },
   { id: 'custom', name: '自定义', base_url: '', model: '' },
 ]

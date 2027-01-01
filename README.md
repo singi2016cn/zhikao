@@ -115,11 +115,18 @@ npm run dev
 npm run release -- --message "feat: 本次改动说明"
 ```
 
-脚本会依次执行：后端全量测试（`php artisan test`，PostgreSQL 事务回滚）→ 前端类型检查（`tsc --noEmit`）→ 更新根 `package.json` 版本 → `git add -A` / `git commit` → 创建 annotated tag `vX.Y.Z` → `git push --atomic` 推送当前分支与 tag 到 `origin`（`git@github.com:singi2016cn/zhikao.git`）。任一步失败立即中止，不会产生半成品提交或标签。
+脚本会依次执行与 CI 一致的门禁检查：后端 PHP 语法检查（`php -l`）→ `composer validate --strict` → Laravel Pint（`pint --test`）→ 后端全量测试（`php artisan test`，PostgreSQL 事务回滚）→ 前端 ESLint 与 Prettier 格式检查 → 前端类型检查（`tsc --noEmit`）→ 前端生产构建（`next build`）→ 更新根 `package.json` 版本 → `git add -A` / `git commit` → 创建 annotated tag `vX.Y.Z` → `git push --atomic` 推送当前分支与 tag 到 `origin`（`git@github.com:singi2016cn/zhikao.git`）。任一步失败立即中止，不会产生半成品提交或标签。
 
 - 版本规则：首次发布使用 `package.json` 当前版本（`v1.0.0`），之后默认 patch 递增；可用 `--bump minor`、`--bump major` 或 `--version 2.0.0` 指定。
-- 可选 `--build` 额外执行 `next build`；`--skip-tests` 仅紧急情况使用。
-- 推送到 GitHub 需要本机已配置可用的 SSH key 与 `origin` 远程。
+- `--skip-tests` 仅紧急情况使用；推送到 GitHub 需要本机已配置可用的 SSH key 与 `origin` 远程。
+- 单独的检查/修复命令：`npm run lint:api`（Pint 检查）、`npm run format:api`（Pint 修复）、`npm run lint:web`（ESLint）、`npm run format:web`（Prettier 修复）、`npm run format:check:web`。
+
+## 邮件通知（订阅提醒与退订）
+
+- 真实发信需要在本机 `apps/api/.env` 配置 SMTP（示例见 `apps/api/.env.example`，真实账号与授权码只保存在本地 / 服务器 `.env`，不要提交到仓库）：
+  `MAIL_MAILER=smtp`、`MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`MAIL_ENCRYPTION`、`MAIL_FROM_ADDRESS`、`MAIL_FROM_NAME`。
+- 首次订阅考试提醒时发送确认邮件；邮件底部带退订链接（前台 `/unsubscribe?token=...`，可查询并确认退订）；`php artisan subscriptions:notify [--days=14] [--dry-run]` 每天 09:00 检查临近开考（`schedule.exam_start` 在 N 天内）的订阅并发送提醒（同一考试节点只发一次）。
+- `WEB_APP_URL` 用于拼接邮件里的退订链接，本地默认 `http://127.0.0.1:3000`，生产请设置为前台域名。
 
 ## 连接 AI 模型（在管理后台配置）
 
@@ -147,6 +154,8 @@ npm run release -- --message "feat: 本次改动说明"
 | `npm run dev` | 同时启动 API(8000) + Web(3000) |
 | `npm run dev:api` / `npm run dev:web` | 单独启动后端 / 前端 |
 | `npm run typecheck:web` | 前端 TypeScript 类型检查 |
+| `npm run lint:web` / `format:web` / `format:check:web` | 前端 ESLint 检查 / Prettier 格式化 / 格式检查 |
+| `npm run lint:api` / `format:api` | 后端 Pint 代码风格检查 / 自动修复 |
 | `npm run build:web` | 前端生产构建 |
 | `npm run migrate` / `seed` / `fresh` | 数据库迁移 / 种子 / 重建演示数据 |
 

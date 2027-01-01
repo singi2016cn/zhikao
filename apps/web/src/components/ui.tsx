@@ -3,7 +3,21 @@ import { Icon } from './Icon'
 import { LEVEL_LABELS, LEVEL_COLORS, PAPER_KIND_COLORS } from '../lib/constants'
 import type { KpLevel } from '../types'
 
-export function Ring({ value, size = 132, stroke = 10, color = 'var(--accent)', track = 'var(--surface-3)', children }: { value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode }) {
+export function Ring({
+  value,
+  size = 132,
+  stroke = 10,
+  color = 'var(--accent)',
+  track = 'var(--surface-3)',
+  children,
+}: {
+  value: number
+  size?: number
+  stroke?: number
+  color?: string
+  track?: string
+  children?: ReactNode
+}) {
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(100, value))
@@ -11,15 +25,34 @@ export function Ring({ value, size = 132, stroke = 10, color = 'var(--accent)', 
     <div className="ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(c * v) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} className="ring-val" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${(c * v) / 100} ${c}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          className="ring-val"
+        />
       </svg>
       <div className="ring-center">{children}</div>
     </div>
   )
 }
 
-export function MasteryBar({ value, level = 'weak', height = 6 }: { value: number; level?: KpLevel | string; height?: number }) {
-  const color = LEVEL_COLORS[(level as KpLevel)] ?? 'var(--accent)'
+export function MasteryBar({
+  value,
+  level = 'weak',
+  height = 6,
+}: {
+  value: number
+  level?: KpLevel | string
+  height?: number
+}) {
+  const color = LEVEL_COLORS[level as KpLevel] ?? 'var(--accent)'
   const w = value <= 0 ? 0 : Math.max(4, Math.min(100, value))
   return (
     <div className="mbar" style={{ height }}>
@@ -38,7 +71,15 @@ export function LevelBadge({ level }: { level: KpLevel | string }) {
   )
 }
 
-export function KindTag({ kind, label, children }: { kind: string; label?: string; children?: ReactNode }) {
+export function KindTag({
+  kind,
+  label,
+  children,
+}: {
+  kind: string
+  label?: string
+  children?: ReactNode
+}) {
   const color = PAPER_KIND_COLORS[kind] ?? 'var(--accent)'
   return (
     <span className="kind-tag" style={{ '--kind-color': color } as CSSProperties}>
@@ -84,7 +125,17 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   )
 }
 
-export function Empty({ icon = 'layers', title, desc, children }: { icon?: string; title: string; desc?: string; children?: ReactNode }) {
+export function Empty({
+  icon = 'layers',
+  title,
+  desc,
+  children,
+}: {
+  icon?: string
+  title: string
+  desc?: string
+  children?: ReactNode
+}) {
   return (
     <div className="empty">
       <div className="empty-icon">
@@ -97,7 +148,21 @@ export function Empty({ icon = 'layers', title, desc, children }: { icon?: strin
   )
 }
 
-export function Modal({ open, onClose, title, children, width = 560, footer }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; width?: number; footer?: ReactNode }) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  width = 560,
+  footer,
+}: {
+  open: boolean
+  onClose: () => void
+  title: ReactNode
+  children: ReactNode
+  width?: number
+  footer?: ReactNode
+}) {
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -128,7 +193,17 @@ export function Modal({ open, onClose, title, children, width = 560, footer }: {
   )
 }
 
-export function Donut({ data, size = 132, thickness = 16, children }: { data: { label: string; value: number; color: string }[]; size?: number; thickness?: number; children?: ReactNode }) {
+export function Donut({
+  data,
+  size = 132,
+  thickness = 16,
+  children,
+}: {
+  data: { label: string; value: number; color: string }[]
+  size?: number
+  thickness?: number
+  children?: ReactNode
+}) {
   const total = data.reduce((s, d) => s + d.value, 0)
   const r = (size - thickness) / 2
   const c = 2 * Math.PI * r
@@ -136,12 +211,30 @@ export function Donut({ data, size = 132, thickness = 16, children }: { data: { 
   return (
     <div className="ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-3)" strokeWidth={thickness} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="var(--surface-3)"
+          strokeWidth={thickness}
+        />
         {total > 0 &&
           data.map((d, i) => {
             const len = (d.value / total) * c
             const el = (
-              <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={d.color} strokeWidth={thickness} strokeDasharray={`${Math.max(0, len - 1.5)} ${c}`} strokeDashoffset={-acc} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+              <circle
+                key={i}
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                fill="none"
+                stroke={d.color}
+                strokeWidth={thickness}
+                strokeDasharray={`${Math.max(0, len - 1.5)} ${c}`}
+                strokeDashoffset={-acc}
+                transform={`rotate(-90 ${size / 2} ${size / 2})`}
+              />
             )
             acc += len
             return el
@@ -152,7 +245,17 @@ export function Donut({ data, size = 132, thickness = 16, children }: { data: { 
   )
 }
 
-export function Sparkline({ values, width = 260, height = 72, color = 'var(--accent)' }: { values: number[]; width?: number; height?: number; color?: string }) {
+export function Sparkline({
+  values,
+  width = 260,
+  height = 72,
+  color = 'var(--accent)',
+}: {
+  values: number[]
+  width?: number
+  height?: number
+  color?: string
+}) {
   const id = useId().replace(/:/g, '')
   if (values.length === 0) return null
   const pad = 8
@@ -175,33 +278,85 @@ export function Sparkline({ values, width = 260, height = 72, color = 'var(--acc
         </linearGradient>
       </defs>
       <polygon points={area} fill={`url(#sg-${id})`} />
-      <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline
+        points={line}
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       {pts.map((p, i) => (
-        <circle key={i} cx={p[0]} cy={p[1]} r={i === pts.length - 1 ? 3.6 : 2.4} fill="var(--surface)" stroke={color} strokeWidth="1.8" />
+        <circle
+          key={i}
+          cx={p[0]}
+          cy={p[1]}
+          r={i === pts.length - 1 ? 3.6 : 2.4}
+          fill="var(--surface)"
+          stroke={color}
+          strokeWidth="1.8"
+        />
       ))}
     </svg>
   )
 }
 
-export function Stepper({ value, onChange, min = 0, max = 99, step = 1 }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number }) {
+export function Stepper({
+  value,
+  onChange,
+  min = 0,
+  max = 99,
+  step = 1,
+}: {
+  value: number
+  onChange: (v: number) => void
+  min?: number
+  max?: number
+  step?: number
+}) {
   return (
     <div className="stepper">
-      <button type="button" onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min} aria-label="减少">
+      <button
+        type="button"
+        onClick={() => onChange(Math.max(min, value - step))}
+        disabled={value <= min}
+        aria-label="减少"
+      >
         −
       </button>
       <span>{value}</span>
-      <button type="button" onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max} aria-label="增加">
+      <button
+        type="button"
+        onClick={() => onChange(Math.min(max, value + step))}
+        disabled={value >= max}
+        aria-label="增加"
+      >
         +
       </button>
     </div>
   )
 }
 
-export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { key: T; label: ReactNode }[]; value: T; onChange: (v: T) => void }) {
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: { key: T; label: ReactNode }[]
+  value: T
+  onChange: (v: T) => void
+}) {
   return (
     <div className="tabs" role="tablist">
       {tabs.map((t) => (
-        <button key={t.key} type="button" role="tab" aria-selected={value === t.key} className={`tab ${value === t.key ? 'active' : ''}`} onClick={() => onChange(t.key)}>
+        <button
+          key={t.key}
+          type="button"
+          role="tab"
+          aria-selected={value === t.key}
+          className={`tab ${value === t.key ? 'active' : ''}`}
+          onClick={() => onChange(t.key)}
+        >
           {t.label}
         </button>
       ))}
@@ -209,7 +364,15 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { key:
   )
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+export function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string
+  hint?: ReactNode
+  children: ReactNode
+}) {
   return (
     <label className="field">
       <span className="field-label">{label}</span>
@@ -220,13 +383,29 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 }
 
 /** 分数条：带及格线刻度 */
-export function PassScale({ score, total, pass, height = 10 }: { score: number; total: number; pass: number; height?: number }) {
+export function PassScale({
+  score,
+  total,
+  pass,
+  height = 10,
+}: {
+  score: number
+  total: number
+  pass: number
+  height?: number
+}) {
   const pctOf = (v: number) => Math.max(0, Math.min(100, (v / Math.max(1, total)) * 100))
   const passed = score >= pass
   return (
     <div className="pass-scale">
       <div className="pass-track" style={{ height }}>
-        <div className="pass-fill" style={{ width: `${pctOf(score)}%`, background: passed ? 'var(--jade)' : 'var(--accent)' }} />
+        <div
+          className="pass-fill"
+          style={{
+            width: `${pctOf(score)}%`,
+            background: passed ? 'var(--jade)' : 'var(--accent)',
+          }}
+        />
         <div className="pass-mark" style={{ left: `${pctOf(pass)}%` }} />
       </div>
       <div className="pass-labels">

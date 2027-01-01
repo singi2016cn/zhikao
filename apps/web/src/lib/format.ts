@@ -71,10 +71,23 @@ export function daysUntil(dateStr: string | null | undefined): number | null {
 }
 
 export function levelText(level: string): string {
-  return ({ untouched: '未学习', weak: '薄弱', learning: '巩固中', familiar: '熟悉', mastered: '已掌握' } as Record<string, string>)[level] || level
+  return (
+    (
+      {
+        untouched: '未学习',
+        weak: '薄弱',
+        learning: '巩固中',
+        familiar: '熟悉',
+        mastered: '已掌握',
+      } as Record<string, string>
+    )[level] || level
+  )
 }
 
-export function answerText(q: { type: string; options?: { key: string; text: string }[] }, keys: string[] | null | undefined): string {
+export function answerText(
+  q: { type: string; options?: { key: string; text: string }[] },
+  keys: string[] | null | undefined,
+): string {
   if (!keys || keys.length === 0) return q.type === 'short' ? '未作答' : '未作答'
   if (q.type === 'short') return keys.join(' ')
   return keys.join('')

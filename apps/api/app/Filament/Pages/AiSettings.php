@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\Setting;
 use App\Services\Ai\AiClient;
 use App\Services\Ai\AiException;
+use App\Support\AiUsage;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -112,6 +113,8 @@ class AiSettings extends Page
                 Section::make('当前状态与说明')
                     ->schema([
                         Text::make(fn (): string => $this->statusLine()),
+                        Text::make(fn (): string => $this->usageLine())
+                            ->color('gray'),
                         Text::make('「测试连接」会携带当前表单（或已保存）的配置向模型发送一次 ping，不会保存配置；确认无误后再点「保存配置」。')
                             ->color('gray'),
                         Text::make('AI 未配置时，前台仍可使用题库组卷；考纲生成、试卷 AI 生成与诊断可改用「提示词模式」（复制提示词到任意大模型，再粘贴返回的 JSON）。')
@@ -222,5 +225,12 @@ class AiSettings extends Page
         return $configured
             ? "当前状态：已配置（来源：{$source}） · 模型 {$cfg['model']} · {$cfg['base_url']} · 温度 {$cfg['temperature']}"
             : "当前状态：未配置（来源：{$source}）";
+    }
+
+    private function usageLine(): string
+    {
+        $usage = AiUsage::summary();
+
+        return "调用统计：今日 {$usage['today_calls']} 次（失败 {$usage['today_failures']} 次） · 近 {$usage['days']} 天累计 {$usage['calls']} 次（失败 {$usage['failures']} 次）";
     }
 }

@@ -62,7 +62,14 @@ export default function Study() {
 
   // 各掌握等级的知识点数量（左侧筛选的计数）
   const counts = useMemo(() => {
-    const c: Record<LevelFilter, number> = { all: 0, untouched: 0, weak: 0, learning: 0, familiar: 0, mastered: 0 }
+    const c: Record<LevelFilter, number> = {
+      all: 0,
+      untouched: 0,
+      weak: 0,
+      learning: 0,
+      familiar: 0,
+      mastered: 0,
+    }
     for (const ch of chapters) {
       for (const kp of ch.kps) {
         c.all++
@@ -88,9 +95,12 @@ export default function Study() {
   }, [chapters, kw, level, filtering])
 
   const visibleCount = visible.reduce((s, r) => s + r.kps.length, 0)
-  const anyOpen = chapters.some((ch, i) => (filtering ? true : open[ch.id] ?? (expandAll || i === 0)))
+  const anyOpen = chapters.some((ch, i) =>
+    filtering ? true : (open[ch.id] ?? (expandAll || i === 0)),
+  )
 
-  const isOpen = (ch: Chapter, index: number) => (filtering ? true : open[ch.id] ?? (expandAll || index === 0))
+  const isOpen = (ch: Chapter, index: number) =>
+    filtering ? true : (open[ch.id] ?? (expandAll || index === 0))
 
   const toggle = (id: number, current: boolean) => setOpen((prev) => ({ ...prev, [id]: !current }))
 
@@ -110,19 +120,35 @@ export default function Study() {
   }
 
   const goChapter = (ch: Chapter) => {
-    if (!isOpen(ch, chapters.findIndex((c) => c.id === ch.id))) setOpen((prev) => ({ ...prev, [ch.id]: true }))
+    if (
+      !isOpen(
+        ch,
+        chapters.findIndex((c) => c.id === ch.id),
+      )
+    )
+      setOpen((prev) => ({ ...prev, [ch.id]: true }))
     setActiveId(ch.id)
-    window.setTimeout(() => document.getElementById(`chapter-${ch.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
+    window.setTimeout(
+      () =>
+        document
+          .getElementById(`chapter-${ch.id}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      30,
+    )
   }
 
   // 滚动联动：高亮当前看到的章节
   useEffect(() => {
     if (typeof window === 'undefined' || chapters.length === 0) return
-    const sections = chapters.map((ch) => document.getElementById(`chapter-${ch.id}`)).filter((el): el is HTMLElement => !!el)
+    const sections = chapters
+      .map((ch) => document.getElementById(`chapter-${ch.id}`))
+      .filter((el): el is HTMLElement => !!el)
     if (sections.length === 0) return
     const io = new IntersectionObserver(
       (entries) => {
-        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        const hit = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
         if (hit) {
           const id = Number(hit.target.id.replace('chapter-', ''))
           if (Number.isFinite(id)) setActiveId(id)
@@ -139,8 +165,13 @@ export default function Study() {
     if (!examId || busy) return
     setBusy(key)
     try {
-      const { paper } = await api<{ paper: PaperSummary }>(`/exams/${examId}/papers`, { method: 'POST', body: { source: 'hybrid', ...body } })
-      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, { method: 'POST' })
+      const { paper } = await api<{ paper: PaperSummary }>(`/exams/${examId}/papers`, {
+        method: 'POST',
+        body: { source: 'hybrid', ...body },
+      })
+      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, {
+        method: 'POST',
+      })
       qc.invalidateQueries()
       router.push(`/run/${res.runner.attempt.id}`)
     } catch (e) {
@@ -153,7 +184,11 @@ export default function Study() {
   if (!exam || !examId) {
     return (
       <div className="page">
-        <Empty icon="book" title="还没有添加想学习的考试" desc="去首页「考试分类」挑选想备考的考试，点击「开始学习」后就会出现在你的学习台。">
+        <Empty
+          icon="book"
+          title="还没有添加想学习的考试"
+          desc="去首页「考试分类」挑选想备考的考试，点击「开始学习」后就会出现在你的学习台。"
+        >
           <Link href="/#directory" className="btn btn-primary">
             <Icon name="search" size={15} /> 去添加考试
           </Link>
@@ -168,7 +203,9 @@ export default function Study() {
         <div>
           <div className="eyebrow">{exam.name}</div>
           <h1 className="page-title">学习教材</h1>
-          <p className="page-sub">按章节通读知识点要点；读完可直接练这一章，题目会按你的掌握程度动态生成。</p>
+          <p className="page-sub">
+            按章节通读知识点要点；读完可直接练这一章，题目会按你的掌握程度动态生成。
+          </p>
         </div>
         <div className="page-actions">
           <Link href="/center/mock" className="btn btn-ghost">
@@ -189,9 +226,19 @@ export default function Study() {
             <div className="study-toc-title">目录</div>
             <div className="search-box study-search">
               <Icon name="search" size={15} />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={activeYear ? `搜索${activeYear}年知识点/讲义…` : '搜索知识点…'} aria-label="搜索知识点" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={activeYear ? `搜索${activeYear}年知识点/讲义…` : '搜索知识点…'}
+                aria-label="搜索知识点"
+              />
               {query && (
-                <button type="button" className="search-clear" onClick={() => setQuery('')} aria-label="清空搜索">
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() => setQuery('')}
+                  aria-label="清空搜索"
+                >
                   <Icon name="x" size={13} />
                 </button>
               )}
@@ -199,7 +246,10 @@ export default function Study() {
             <nav className="study-toc-list">
               {chapters.map((ch, i) => {
                 const attempted = ch.kps.filter((k) => (k.state?.attempts ?? 0) > 0)
-                const avg = attempted.length > 0 ? attempted.reduce((s, k) => s + (k.state?.mastery ?? 0), 0) / attempted.length : 0
+                const avg =
+                  attempted.length > 0
+                    ? attempted.reduce((s, k) => s + (k.state?.mastery ?? 0), 0) / attempted.length
+                    : 0
                 const lv = levelOf(avg, attempted.length > 0)
                 return (
                   <button
@@ -225,7 +275,9 @@ export default function Study() {
                 <div className="study-edition-head">
                   <div>
                     <b>考试大纲与教材版本</b>
-                    <span className="study-edition-hint">默认推荐最新年份；往年大纲与教材可自行切换、搜索查看</span>
+                    <span className="study-edition-hint">
+                      默认推荐最新年份；往年大纲与教材可自行切换、搜索查看
+                    </span>
                   </div>
                   <div className="year-tabs" role="tablist" aria-label="选择考纲与教材年份">
                     {syllabusYears.map((y) => (
@@ -253,7 +305,9 @@ export default function Study() {
                         <span className="chip chip-warm xs">往年版本</span>
                       )}
                     </div>
-                    {detail.syllabus_edition.note && <p className="study-edition-note">{detail.syllabus_edition.note}</p>}
+                    {detail.syllabus_edition.note && (
+                      <p className="study-edition-note">{detail.syllabus_edition.note}</p>
+                    )}
                     {detail.syllabus_edition.changes.length > 0 && (
                       <ul className="study-edition-changes">
                         {detail.syllabus_edition.changes.map((c, i) => (
@@ -262,7 +316,8 @@ export default function Study() {
                       </ul>
                     )}
                     <div className="study-edition-foot muted small">
-                      知识点掌握度与错题记录跨年份共享，切换年份不会丢失学习进度；点击「练这一章 / 练这个知识点」将优先抽取 {activeYear} 年题目。
+                      知识点掌握度与错题记录跨年份共享，切换年份不会丢失学习进度；点击「练这一章 /
+                      练这个知识点」将优先抽取 {activeYear} 年题目。
                     </div>
                   </div>
                 )}
@@ -285,7 +340,11 @@ export default function Study() {
                   </button>
                 ))}
               </div>
-              <button type="button" className="btn btn-ghost btn-sm study-expand" onClick={toggleAll}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm study-expand"
+                onClick={toggleAll}
+              >
                 <Icon name={anyOpen ? 'chevronDown' : 'chevronRight'} size={14} />
                 {anyOpen ? '收起全部' : '展开全部'}
               </button>
@@ -296,7 +355,8 @@ export default function Study() {
                 <span>
                   {level !== 'all' && `筛选「${LEVEL_LABELS[level]}」`}
                   {level !== 'all' && kw && ' + '}
-                  {kw && `搜索「${query.trim()}」`}：命中 {visible.length} 个章节、{visibleCount} 个知识点
+                  {kw && `搜索「${query.trim()}」`}：命中 {visible.length} 个章节、{visibleCount}{' '}
+                  个知识点
                 </span>
                 <button type="button" className="link" onClick={resetFilters}>
                   清除筛选 <Icon name="x" size={13} />
@@ -305,7 +365,11 @@ export default function Study() {
             )}
 
             {visible.length === 0 && (
-              <Empty icon="search" title="没有符合条件的知识点" desc="换个关键词，或清除筛选查看全部章节。">
+              <Empty
+                icon="search"
+                title="没有符合条件的知识点"
+                desc="换个关键词，或清除筛选查看全部章节。"
+              >
                 <button type="button" className="btn btn-ghost" onClick={resetFilters}>
                   清除筛选
                 </button>
@@ -318,12 +382,24 @@ export default function Study() {
               const total = ch.kps.length
               const mastered = ch.kps.filter((k) => k.state?.level === 'mastered').length
               const attempted = ch.kps.filter((k) => (k.state?.attempts ?? 0) > 0)
-              const avg = attempted.length > 0 ? attempted.reduce((s, k) => s + (k.state?.mastery ?? 0), 0) / attempted.length : 0
+              const avg =
+                attempted.length > 0
+                  ? attempted.reduce((s, k) => s + (k.state?.mastery ?? 0), 0) / attempted.length
+                  : 0
               const chLevel = levelOf(avg, attempted.length > 0)
               return (
-                <section className={`study-chapter card ${opened ? '' : 'collapsed'}`} id={`chapter-${ch.id}`} key={ch.id}>
+                <section
+                  className={`study-chapter card ${opened ? '' : 'collapsed'}`}
+                  id={`chapter-${ch.id}`}
+                  key={ch.id}
+                >
                   <div className="study-chapter-head">
-                    <button type="button" className="study-chapter-toggle" onClick={() => toggle(ch.id, opened)} aria-expanded={opened}>
+                    <button
+                      type="button"
+                      className="study-chapter-toggle"
+                      onClick={() => toggle(ch.id, opened)}
+                      aria-expanded={opened}
+                    >
                       <span className="chapter-idx num">{String(idx + 1).padStart(2, '0')}</span>
                       <span className="study-chapter-title">
                         <b>{ch.name}</b>
@@ -332,22 +408,38 @@ export default function Study() {
                           {attempted.length > 0 && ` · 平均掌握度 ${Math.round(avg)}%`}
                           {ch.description ? ` · ${ch.description}` : ''}
                         </small>
-                        {ch.year_note && <small className="study-chapter-year-note">{ch.year_note}</small>}
+                        {ch.year_note && (
+                          <small className="study-chapter-year-note">{ch.year_note}</small>
+                        )}
                         {attempted.length > 0 && (
                           <span className="study-chapter-bar">
                             <MasteryBar value={avg} level={chLevel} height={4} />
                           </span>
                         )}
                       </span>
-                      <Icon name={opened ? 'chevronDown' : 'chevronRight'} size={17} className="muted" />
+                      <Icon
+                        name={opened ? 'chevronDown' : 'chevronRight'}
+                        size={17}
+                        className="muted"
+                      />
                     </button>
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm study-chapter-practice"
-                      onClick={() => launch(`ch-${ch.id}`, { kind: 'chapter', chapter_ids: [ch.id], year: activeYear ?? undefined })}
+                      onClick={() =>
+                        launch(`ch-${ch.id}`, {
+                          kind: 'chapter',
+                          chapter_ids: [ch.id],
+                          year: activeYear ?? undefined,
+                        })
+                      }
                       disabled={busy !== null}
                     >
-                      {busy === `ch-${ch.id}` ? <Spinner size={14} /> : <Icon name="edit" size={14} />}
+                      {busy === `ch-${ch.id}` ? (
+                        <Spinner size={14} />
+                      ) : (
+                        <Icon name="edit" size={14} />
+                      )}
                       {busy === `ch-${ch.id}` ? '组卷中…' : '练这一章'}
                     </button>
                   </div>
@@ -357,7 +449,21 @@ export default function Study() {
                       {kps.length === 0 ? (
                         <div className="muted small">本章暂无知识点。</div>
                       ) : (
-                        kps.map((kp) => <KpRow key={kp.id} kp={kp} year={activeYear} busy={busy} onPractice={() => launch(`kp-${kp.id}`, { kind: 'chapter', kp_ids: [kp.id], year: activeYear ?? undefined })} />)
+                        kps.map((kp) => (
+                          <KpRow
+                            key={kp.id}
+                            kp={kp}
+                            year={activeYear}
+                            busy={busy}
+                            onPractice={() =>
+                              launch(`kp-${kp.id}`, {
+                                kind: 'chapter',
+                                kp_ids: [kp.id],
+                                year: activeYear ?? undefined,
+                              })
+                            }
+                          />
+                        ))
                       )}
                     </div>
                   )}
@@ -371,7 +477,17 @@ export default function Study() {
   )
 }
 
-function KpRow({ kp, year, busy, onPractice }: { kp: Kp; year?: number | null; busy: string | null; onPractice: () => void }) {
+function KpRow({
+  kp,
+  year,
+  busy,
+  onPractice,
+}: {
+  kp: Kp
+  year?: number | null
+  busy: string | null
+  onPractice: () => void
+}) {
   const level = kp.state?.level ?? 'untouched'
   const mastery = kp.state?.mastery ?? 0
   const attempted = (kp.state?.attempts ?? 0) > 0
@@ -380,24 +496,44 @@ function KpRow({ kp, year, busy, onPractice }: { kp: Kp; year?: number | null; b
       <div className="study-kp-head">
         <div className="study-kp-name">
           <b>{kp.name}</b>
-          {year && <span className="pill pill-muted xs study-kp-year">{kp.summary_year ?? year} 版教材</span>}
+          {year && (
+            <span className="pill pill-muted xs study-kp-year">
+              {kp.summary_year ?? year} 版教材
+            </span>
+          )}
           <Dots n={kp.importance} />
-          {attempted ? <LevelBadge level={level} /> : <span className="pill pill-muted">未学习</span>}
+          {attempted ? (
+            <LevelBadge level={level} />
+          ) : (
+            <span className="pill pill-muted">未学习</span>
+          )}
         </div>
         <div className="study-kp-actions">
-          <button type="button" className="btn btn-primary btn-xs" onClick={onPractice} disabled={busy !== null}>
-            {busy === `kp-${kp.id}` ? <Spinner size={12} /> : <Icon name="target" size={13} />} 练这个知识点
+          <button
+            type="button"
+            className="btn btn-primary btn-xs"
+            onClick={onPractice}
+            disabled={busy !== null}
+          >
+            {busy === `kp-${kp.id}` ? <Spinner size={12} /> : <Icon name="target" size={13} />}{' '}
+            练这个知识点
           </button>
           <Link href={`/center/mastery?kp=${kp.id}`} className="btn btn-ghost btn-xs">
             掌握度
           </Link>
         </div>
       </div>
-      {kp.summary ? <p className="study-kp-summary">{kp.summary}</p> : <p className="study-kp-summary muted">暂无要点摘要。</p>}
+      {kp.summary ? (
+        <p className="study-kp-summary">{kp.summary}</p>
+      ) : (
+        <p className="study-kp-summary muted">暂无要点摘要。</p>
+      )}
       <div className="study-kp-foot">
         <MasteryBar value={mastery} level={level} />
         <span className="num muted small">
-          {attempted ? `掌握度 ${Math.round(mastery)}% · 作答 ${kp.state?.attempts ?? 0} 次` : '还没有练习过'}
+          {attempted
+            ? `掌握度 ${Math.round(mastery)}% · 作答 ${kp.state?.attempts ?? 0} 次`
+            : '还没有练习过'}
         </span>
       </div>
     </article>

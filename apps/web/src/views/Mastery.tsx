@@ -57,7 +57,9 @@ function MasteryInner() {
         method: 'POST',
         body: { kind: 'targeted', source: 'hybrid' },
       })
-      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, { method: 'POST' })
+      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, {
+        method: 'POST',
+      })
       qc.invalidateQueries()
       router.push(`/run/${res.runner.attempt.id}`)
     } catch (e) {
@@ -74,7 +76,9 @@ function MasteryInner() {
         method: 'POST',
         body: { kind: 'chapter', source: 'hybrid', kp_ids: [kpId] },
       })
-      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, { method: 'POST' })
+      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, {
+        method: 'POST',
+      })
       qc.invalidateQueries()
       router.push(`/run/${res.runner.attempt.id}`)
     } catch (e) {
@@ -97,7 +101,10 @@ function MasteryInner() {
 
   useEffect(() => {
     if (focusKp && focusRef.current) {
-      const t = window.setTimeout(() => focusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250)
+      const t = window.setTimeout(
+        () => focusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        250,
+      )
       return () => window.clearTimeout(t)
     }
   }, [focusKp, expanded])
@@ -131,7 +138,11 @@ function MasteryInner() {
   if (!exam || !examId) {
     return (
       <div className="page">
-        <Empty icon="book" title="还没有添加想学习的考试" desc="去首页「考试分类」挑选想备考的考试，点击「开始学习」后就会出现在你的学习台。">
+        <Empty
+          icon="book"
+          title="还没有添加想学习的考试"
+          desc="去首页「考试分类」挑选想备考的考试，点击「开始学习」后就会出现在你的学习台。"
+        >
           <Link href="/#directory" className="btn btn-primary">
             <Icon name="search" size={15} /> 去添加考试
           </Link>
@@ -179,7 +190,8 @@ function MasteryInner() {
                 <div>
                   <h2>大纲掌握概览</h2>
                   <p className="muted">
-                    共 {summary.total} 个知识点 · 已掌握 {summary.mastered} 个 · 今日到期 {summary.due} 个
+                    共 {summary.total} 个知识点 · 已掌握 {summary.mastered} 个 · 今日到期{' '}
+                    {summary.due} 个
                   </p>
                 </div>
                 <Link href="/center/review" className="link">
@@ -190,7 +202,16 @@ function MasteryInner() {
                 {LEVEL_ORDER.map((lv) => {
                   const count = summary[lv] ?? 0
                   if (count === 0) return null
-                  return <span key={lv} style={{ width: `${(count / Math.max(1, summary.total)) * 100}%`, background: LEVEL_COLORS[lv] }} title={`${LEVEL_LABELS[lv]} ${count}`} />
+                  return (
+                    <span
+                      key={lv}
+                      style={{
+                        width: `${(count / Math.max(1, summary.total)) * 100}%`,
+                        background: LEVEL_COLORS[lv],
+                      }}
+                      title={`${LEVEL_LABELS[lv]} ${count}`}
+                    />
+                  )
                 })}
               </div>
               <div className="level-legend">
@@ -204,7 +225,9 @@ function MasteryInner() {
                     <i className="dot" style={{ background: LEVEL_COLORS[lv] }} />
                     <span>{LEVEL_LABELS[lv]}</span>
                     <b className="num">{summary[lv] ?? 0}</b>
-                    <small className="muted">{Math.round(((summary[lv] ?? 0) / Math.max(1, summary.total)) * 100)}%</small>
+                    <small className="muted">
+                      {Math.round(((summary[lv] ?? 0) / Math.max(1, summary.total)) * 100)}%
+                    </small>
                   </button>
                 ))}
               </div>
@@ -213,11 +236,20 @@ function MasteryInner() {
 
           <div className="toolbar card">
             <div className="tabs">
-              <button type="button" className={`tab ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>
+              <button
+                type="button"
+                className={`tab ${filter === 'all' ? 'active' : ''}`}
+                onClick={() => setFilter('all')}
+              >
                 全部 {summary.total}
               </button>
               {LEVEL_ORDER.map((lv) => (
-                <button key={lv} type="button" className={`tab ${filter === lv ? 'active' : ''}`} onClick={() => setFilter(lv)}>
+                <button
+                  key={lv}
+                  type="button"
+                  className={`tab ${filter === lv ? 'active' : ''}`}
+                  onClick={() => setFilter(lv)}
+                >
                   {LEVEL_LABELS[lv]} {summary[lv] ?? 0}
                 </button>
               ))}
@@ -225,9 +257,17 @@ function MasteryInner() {
             <div className="toolbar-right">
               <div className="search-box">
                 <Icon name="search" size={15} />
-                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索知识点…" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜索知识点…"
+                />
                 {query && (
-                  <button className="icon-btn xs" onClick={() => setQuery('')} aria-label="清空搜索">
+                  <button
+                    className="icon-btn xs"
+                    onClick={() => setQuery('')}
+                    aria-label="清空搜索"
+                  >
                     <Icon name="x" size={13} />
                   </button>
                 )}
@@ -241,14 +281,16 @@ function MasteryInner() {
                   setExpanded(next)
                 }}
               >
-                <Icon name="list" size={14} /> {visibleRows.every((r) => expanded?.[r.ch.id]) ? '全部折叠' : '全部展开'}
+                <Icon name="list" size={14} />{' '}
+                {visibleRows.every((r) => expanded?.[r.ch.id]) ? '全部折叠' : '全部展开'}
               </button>
             </div>
           </div>
 
           {filtering && (
             <div className="filter-note">
-              筛选结果：{totalMatched} 个知识点（{filter !== 'all' ? LEVEL_LABELS[filter] : '全部等级'}
+              筛选结果：{totalMatched} 个知识点（
+              {filter !== 'all' ? LEVEL_LABELS[filter] : '全部等级'}
               {kw ? ` · 关键词「${query.trim()}」` : ''}）
               <button
                 className="link"
@@ -268,7 +310,9 @@ function MasteryInner() {
             <div className="chapter-list mastery-chapters">
               {visibleRows.map(({ ch, kps }) => {
                 const allKps = ch.kps
-                const chAvg = allKps.length ? allKps.reduce((s, k) => s + (k.state?.mastery ?? 0), 0) / allKps.length : 0
+                const chAvg = allKps.length
+                  ? allKps.reduce((s, k) => s + (k.state?.mastery ?? 0), 0) / allKps.length
+                  : 0
                 const isOpen = filtering ? true : !!expanded?.[ch.id]
                 return (
                   <div className={`chapter card ${isOpen ? '' : 'collapsed'}`} key={ch.id}>
@@ -276,7 +320,9 @@ function MasteryInner() {
                       className="chapter-head"
                       role="button"
                       tabIndex={0}
-                      onClick={() => !filtering && setExpanded((e) => ({ ...(e ?? {}), [ch.id]: !e?.[ch.id] }))}
+                      onClick={() =>
+                        !filtering && setExpanded((e) => ({ ...(e ?? {}), [ch.id]: !e?.[ch.id] }))
+                      }
                       onKeyDown={(e) => {
                         if (!filtering && (e.key === 'Enter' || e.key === ' ')) {
                           e.preventDefault()
@@ -284,21 +330,46 @@ function MasteryInner() {
                         }
                       }}
                     >
-                      <span className="chapter-idx num">{String(chapters.findIndex((c) => c.id === ch.id) + 1).padStart(2, '0')}</span>
+                      <span className="chapter-idx num">
+                        {String(chapters.findIndex((c) => c.id === ch.id) + 1).padStart(2, '0')}
+                      </span>
                       <div className="chapter-main">
                         <div className="chapter-title-row">
                           <h3>{ch.name}</h3>
-                          {filtering && kps.length !== allKps.length && <span className="chip chip-soft xs">匹配 {kps.length}/{allKps.length}</span>}
+                          {filtering && kps.length !== allKps.length && (
+                            <span className="chip chip-soft xs">
+                              匹配 {kps.length}/{allKps.length}
+                            </span>
+                          )}
                         </div>
                         <div className="chapter-sub">
                           <span>{allKps.length} 个知识点</span>
                           <div className="chapter-bar">
-                            <MasteryBar value={chAvg} level={chAvg >= 85 ? 'mastered' : chAvg >= 70 ? 'familiar' : chAvg >= 50 ? 'learning' : chAvg > 0 ? 'weak' : 'untouched'} />
+                            <MasteryBar
+                              value={chAvg}
+                              level={
+                                chAvg >= 85
+                                  ? 'mastered'
+                                  : chAvg >= 70
+                                    ? 'familiar'
+                                    : chAvg >= 50
+                                      ? 'learning'
+                                      : chAvg > 0
+                                        ? 'weak'
+                                        : 'untouched'
+                              }
+                            />
                           </div>
                           <span className="num muted">掌握 {Math.round(chAvg)}%</span>
                         </div>
                       </div>
-                      {!filtering && <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={18} className="chapter-chevron" />}
+                      {!filtering && (
+                        <Icon
+                          name={isOpen ? 'chevronDown' : 'chevronRight'}
+                          size={18}
+                          className="chapter-chevron"
+                        />
+                      )}
                     </div>
 
                     {isOpen && (
@@ -331,8 +402,14 @@ function MasteryInner() {
                                   {st ? (
                                     <>
                                       <span>
-                                        作答 <b className="num">{st.attempts}</b> · 答对 <b className="num">{st.correct}</b>
-                                        {st.correct_streak > 0 && <> · 连对 <b className="num">{st.correct_streak}</b></>}
+                                        作答 <b className="num">{st.attempts}</b> · 答对{' '}
+                                        <b className="num">{st.correct}</b>
+                                        {st.correct_streak > 0 && (
+                                          <>
+                                            {' '}
+                                            · 连对 <b className="num">{st.correct_streak}</b>
+                                          </>
+                                        )}
                                       </span>
                                       <span className={st.due ? 'due-now' : ''}>
                                         <Icon name="clock" size={12} /> 下次复习 {dueText(st)}
@@ -340,13 +417,23 @@ function MasteryInner() {
                                     </>
                                   ) : (
                                     <span className="muted">
-                                      <Icon name="info" size={12} /> 尚未练习，做一套诊断卷或靶向卷即可点亮
+                                      <Icon name="info" size={12} />{' '}
+                                      尚未练习，做一套诊断卷或靶向卷即可点亮
                                     </span>
                                   )}
                                 </div>
                                 <div className="kp-card-actions">
-                                  <button type="button" className="btn btn-ghost btn-xs" onClick={() => launchKp(kp.id)} disabled={busyKp !== null}>
-                                    {busyKp === kp.id ? <span className="spinner" style={{ width: 12, height: 12 }} /> : <Icon name="target" size={13} />}
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-xs"
+                                    onClick={() => launchKp(kp.id)}
+                                    disabled={busyKp !== null}
+                                  >
+                                    {busyKp === kp.id ? (
+                                      <span className="spinner" style={{ width: 12, height: 12 }} />
+                                    ) : (
+                                      <Icon name="target" size={13} />
+                                    )}
                                     {busyKp === kp.id ? '组卷中…' : '练这个知识点'}
                                   </button>
                                 </div>

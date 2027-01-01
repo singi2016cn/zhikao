@@ -152,4 +152,36 @@ class FeedbackApiTest extends TestCase
             ->callAction('reopen');
         $this->assertSame('open', $fb->fresh()->status);
     }
+
+    public function test_prune_command_removes_old_resolved_feedbacks_and_orphan_images(): void
+    {
+        $disk = Storage::disk('public');
+        $disk->put('feedbacks/202601/old.jpg', 'old');
+        $disk->put('feedbacks/202601/orphan.jpg', 'orphan');
+        $disk->put('feedbacks/202601/fresh.jpg', 'fresh');
+
+        // 超过一天的孤儿文件才会被清理
+        touch($disk->path('feedbacks/202601/orphan.jpg'), now()->subDays(3)->getTimestamp());
+
+        $old = Feedback::create([
+            'type' => 'bug',
+            'status' => 'resolved',
+            'description' => '历史已处理反馈',
+            'images' => ['feedbacks/202601/old.jpg'],
+            'resolved_at' => now()->subDays(200),
+        ]);
+        $pending = Feedback::create([
+            'type' => 'bug',
+            'status' => 'open',
+            'description' => '尚未处理的反馈',
+        ]);
+
+        $this->artisan('feedback:prune')->assertSuccessful();
+
+        $this->assertDatabaseMissing('feedbacks', ['id' => $old->id]);
+        $this->assertDatabaseHas('feedbacks', ['id' => $pending->id]);
+        $disk->assertMissing('feedbacks/202601/old.jpg');
+        $disk->assertMissing('feedbacks/202601/orphan.jpg');
+        $disk->assertExists('feedbacks/202601/fresh.jpg');
+    }
 }

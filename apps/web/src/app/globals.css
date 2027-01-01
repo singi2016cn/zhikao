@@ -8104,3 +8104,116 @@ a.weak-main:hover .weak-name {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   2027-01-02 · 邮件退订页（/unsubscribe）
+   ========================================================================== */
+.unsub-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 18px;
+  background:
+    radial-gradient(90% 60% at 100% 0%, var(--accent-soft), transparent 60%),
+    radial-gradient(70% 50% at 0% 100%, var(--jade-soft), transparent 65%),
+    var(--bg);
+}
+.unsub-card {
+  width: 100%;
+  max-width: 480px;
+  padding: 26px 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+}
+.unsub-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+.unsub-title {
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.unsub-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+.unsub-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.unsub-meta > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.unsub-meta span {
+  color: var(--ink-3);
+  flex: none;
+}
+.unsub-meta strong {
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+.unsub-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.unsub-error {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--rose-soft);
+  color: var(--rose);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.unsub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.unsub-actions .btn {
+  flex: 1;
+  min-width: 140px;
+  justify-content: center;
+}
+@media (max-width: 480px) {
+  .unsub-card {
+    padding: 20px 18px;
+  }
+  .unsub-actions .btn {
+    flex: 1 1 100%;
+  }
+}

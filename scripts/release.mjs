@@ -14,11 +14,12 @@
  *   2. 后端 Composer 配置校验（composer validate --strict）
  *   3. 后端 Laravel Pint 代码风格检查（pint --test）
  *   4. 后端全量测试（apps/api，自动读取 apps/api/.env 的 PostgreSQL 连接）
- *   5. 前端 TypeScript 类型检查（tsc --noEmit）
- *   6. 前端生产构建（next build）
- *   7. 按最新 tag 计算版本并写回根 package.json
- *   8. git add -A → git commit → git tag -a vX.Y.Z
- *   9. git push --atomic 推送当前分支与 tag 到 origin
+ *   5. 前端 ESLint 与 Prettier 格式检查
+ *   6. 前端 TypeScript 类型检查（tsc --noEmit）
+ *   7. 前端生产构建（next build）
+ *   8. 按最新 tag 计算版本并写回根 package.json
+ *   9. git add -A → git commit → git tag -a vX.Y.Z
+ *   10. git push --atomic 推送当前分支与 tag 到 origin
  *
  * 任一步失败立即中止，不会产生半成品提交或标签。
  */
@@ -132,42 +133,50 @@ function runChecks(opts) {
   }
   const apiDir = join(ROOT, 'apps/api');
 
-  log('检查 1/6', '后端 PHP 语法检查（php -l）');
+  log('检查 1/7', '后端 PHP 语法检查（php -l）');
   try {
     run('sh', ['-c', "find app database routes tests config -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null"], { cwd: apiDir });
   } catch (e) {
     fail(`后端 PHP 语法检查未通过，已中止发布：${e.message}`);
   }
 
-  log('检查 2/6', '后端 Composer 配置校验（composer validate --strict）');
+  log('检查 2/7', '后端 Composer 配置校验（composer validate --strict）');
   try {
     run('composer', ['validate', '--no-check-publish', '--strict'], { cwd: apiDir });
   } catch (e) {
     fail(`Composer 配置校验未通过，已中止发布：${e.message}`);
   }
 
-  log('检查 3/6', '后端 Laravel Pint 代码风格检查（pint --test）');
+  log('检查 3/7', '后端 Laravel Pint 代码风格检查（pint --test）');
   try {
     run('php', ['vendor/bin/pint', '--test'], { cwd: apiDir });
   } catch (e) {
     fail(`Laravel Pint 代码风格检查未通过，已中止发布（可先执行 npm run format:api 自动修复）：${e.message}`);
   }
 
-  log('检查 4/6', '后端全量测试（php artisan test，PostgreSQL 事务回滚）');
+  log('检查 4/7', '后端全量测试（php artisan test，PostgreSQL 事务回滚）');
   try {
     run('php', ['artisan', 'test'], { cwd: apiDir, env: backendTestEnv() });
   } catch (e) {
     fail(`后端测试未通过，已中止发布：${e.message}`);
   }
 
-  log('检查 5/6', '前端类型检查（tsc --noEmit）');
+  log('检查 5/7', '前端 ESLint 与 Prettier 格式检查');
+  try {
+    run('npm', ['run', 'lint:web']);
+    run('npm', ['run', 'format:check:web']);
+  } catch (e) {
+    fail(`前端 lint / 格式检查未通过，已中止发布（可先执行 npm run format:web 自动修复格式）：${e.message}`);
+  }
+
+  log('检查 6/7', '前端类型检查（tsc --noEmit）');
   try {
     run('npm', ['run', 'typecheck:web']);
   } catch (e) {
     fail(`前端类型检查未通过，已中止发布：${e.message}`);
   }
 
-  log('检查 6/6', '前端生产构建（next build）');
+  log('检查 7/7', '前端生产构建（next build）');
   try {
     run('npm', ['run', 'build:web']);
   } catch (e) {

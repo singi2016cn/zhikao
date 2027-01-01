@@ -24,26 +24,71 @@ const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: '学习',
     items: [
-      { href: '/center/study', label: '学习教材', icon: 'book', match: (p) => p.startsWith('/center/study') },
-      { href: '/center/mastery', label: '掌握地图', icon: 'map', match: (p) => p.startsWith('/center/mastery') },
-      { href: '/center/review', label: '间隔复习', icon: 'review', match: (p) => p.startsWith('/center/review') },
+      {
+        href: '/center/study',
+        label: '学习教材',
+        icon: 'book',
+        match: (p) => p.startsWith('/center/study'),
+      },
+      {
+        href: '/center/mastery',
+        label: '掌握地图',
+        icon: 'map',
+        match: (p) => p.startsWith('/center/mastery'),
+      },
+      {
+        href: '/center/review',
+        label: '间隔复习',
+        icon: 'review',
+        match: (p) => p.startsWith('/center/review'),
+      },
     ],
   },
   {
     title: '训练',
     items: [
-      { href: '/center/mock', label: '模拟考试', icon: 'papers', match: (p) => p.startsWith('/center/mock') },
-      { href: '/center/mistakes', label: '错题本', icon: 'mistakes', match: (p) => p.startsWith('/center/mistakes') },
+      {
+        href: '/center/mock',
+        label: '模拟考试',
+        icon: 'papers',
+        match: (p) => p.startsWith('/center/mock'),
+      },
+      {
+        href: '/center/mistakes',
+        label: '错题本',
+        icon: 'mistakes',
+        match: (p) => p.startsWith('/center/mistakes'),
+      },
     ],
   },
 ]
 
 const MOBILE_NAV: NavItem[] = [
   { href: '/center', label: '个人', icon: 'home', match: (p) => p === '/center' },
-  { href: '/center/study', label: '学习', icon: 'book', match: (p) => p.startsWith('/center/study') },
-  { href: '/center/mock', label: '模考', icon: 'papers', match: (p) => p.startsWith('/center/mock') },
-  { href: '/center/mistakes', label: '错题', icon: 'mistakes', match: (p) => p.startsWith('/center/mistakes') },
-  { href: '/center/mastery', label: '地图', icon: 'map', match: (p) => p.startsWith('/center/mastery') },
+  {
+    href: '/center/study',
+    label: '学习',
+    icon: 'book',
+    match: (p) => p.startsWith('/center/study'),
+  },
+  {
+    href: '/center/mock',
+    label: '模考',
+    icon: 'papers',
+    match: (p) => p.startsWith('/center/mock'),
+  },
+  {
+    href: '/center/mistakes',
+    label: '错题',
+    icon: 'mistakes',
+    match: (p) => p.startsWith('/center/mistakes'),
+  },
+  {
+    href: '/center/mastery',
+    label: '地图',
+    icon: 'map',
+    match: (p) => p.startsWith('/center/mastery'),
+  },
 ]
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -113,7 +158,12 @@ export default function Shell({ children }: { children: ReactNode }) {
         <div className="exam-switch">
           <label htmlFor="exam-switch-select">当前考试</label>
           <div className="select-wrap">
-            <select id="exam-switch-select" value={examId ?? ''} onChange={(e) => onExamChange(e.target.value)} disabled={exams.length === 0}>
+            <select
+              id="exam-switch-select"
+              value={examId ?? ''}
+              onChange={(e) => onExamChange(e.target.value)}
+              disabled={exams.length === 0}
+            >
               {exams.length === 0 && <option value="">暂无学习考试</option>}
               {exams.map((e) => (
                 <option key={e.id} value={e.id}>
@@ -125,7 +175,9 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
           {exam && (
             <div className="exam-switch-meta">
-              <span>{exam.chapters_count} 章 · {exam.kps_count} 个知识点</span>
+              <span>
+                {exam.chapters_count} 章 · {exam.kps_count} 个知识点
+              </span>
               <span className="num">掌握度 {Math.round(exam.mastery_avg)}%</span>
             </div>
           )}
@@ -141,7 +193,11 @@ export default function Shell({ children }: { children: ReactNode }) {
               {group.items.map((item) => {
                 const active = item.match(pathname)
                 return (
-                  <Link key={item.href} href={item.href} className={`nav-item ${active ? 'active' : ''}`}>
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`nav-item ${active ? 'active' : ''}`}
+                  >
                     <Icon name={item.icon} size={17} />
                     <span>{item.label}</span>
                   </Link>
@@ -159,7 +215,13 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <b>{user.name}</b>
                 <small>{user.email}</small>
               </span>
-              <button type="button" className="side-user-out" onClick={logout} title="退出登录" aria-label="退出登录">
+              <button
+                type="button"
+                className="side-user-out"
+                onClick={logout}
+                title="退出登录"
+                aria-label="退出登录"
+              >
                 <Icon name="arrowRight" size={15} />
               </button>
             </div>
@@ -178,7 +240,12 @@ export default function Shell({ children }: { children: ReactNode }) {
             <Icon name="arrowLeft" size={14} />
             <span>回到首页</span>
           </Link>
-          <button className="theme-toggle" onClick={toggleTheme} aria-label="切换主题" title="切换浅色 / 深色">
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label="切换主题"
+            title="切换浅色 / 深色"
+          >
             <Icon name="sun" size={15} className="theme-sun" />
             <Icon name="moon" size={15} className="theme-moon" />
             <span>{theme === 'dark' ? '墨色夜读' : '宣纸日读'}</span>
@@ -192,7 +259,12 @@ export default function Shell({ children }: { children: ReactNode }) {
           <span className="brand-seal sm">知</span>
           <b>知考</b>
         </Link>
-        <select value={examId ?? ''} onChange={(e) => onExamChange(e.target.value)} disabled={exams.length === 0} aria-label="切换考试">
+        <select
+          value={examId ?? ''}
+          onChange={(e) => onExamChange(e.target.value)}
+          disabled={exams.length === 0}
+          aria-label="切换考试"
+        >
           {exams.length === 0 && <option value="">暂无学习考试</option>}
           {exams.map((e) => (
             <option key={e.id} value={e.id}>
@@ -202,11 +274,22 @@ export default function Shell({ children }: { children: ReactNode }) {
         </select>
         <div className="mobile-user" ref={menuRef}>
           {user ? (
-            <button type="button" className="mobile-user-btn" onClick={() => setMenuOpen((v) => !v)} aria-label="账号菜单" aria-expanded={menuOpen}>
+            <button
+              type="button"
+              className="mobile-user-btn"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="账号菜单"
+              aria-expanded={menuOpen}
+            >
               {user.name.slice(0, 1).toUpperCase()}
             </button>
           ) : (
-            <Link href={loginHref} className="mobile-user-btn is-guest" aria-label="登录 / 注册" title="登录 / 注册">
+            <Link
+              href={loginHref}
+              className="mobile-user-btn is-guest"
+              aria-label="登录 / 注册"
+              title="登录 / 注册"
+            >
               <Icon name="user" size={16} />
             </Link>
           )}
@@ -234,7 +317,11 @@ export default function Shell({ children }: { children: ReactNode }) {
         {MOBILE_NAV.map((item) => {
           const active = item.match(pathname)
           return (
-            <Link key={item.href} href={item.href} className={`mobile-nav-item ${active ? 'active' : ''}`}>
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`mobile-nav-item ${active ? 'active' : ''}`}
+            >
               <Icon name={item.icon} size={19} />
               <span>{item.label}</span>
             </Link>

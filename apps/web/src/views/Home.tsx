@@ -8,7 +8,17 @@ import { api, errMsg } from '../api'
 import { useCurrentExam, useDashboard, useHome } from '../hooks'
 import { useUi } from '../store'
 import { Icon } from '../components/Icon'
-import { Empty, ErrorBox, KindTag, LevelBadge, Loading, MasteryBar, Ring, Sparkline, Spinner } from '../components/ui'
+import {
+  Empty,
+  ErrorBox,
+  KindTag,
+  LevelBadge,
+  Loading,
+  MasteryBar,
+  Ring,
+  Sparkline,
+  Spinner,
+} from '../components/ui'
 import { dateLine, daysUntil, greeting, relTime } from '../lib/format'
 import { LEVEL_LABELS } from '../lib/constants'
 import type { KpLevel, PaperSummary } from '../types'
@@ -65,8 +75,13 @@ export default function Home() {
     if (!examId || busy) return
     setBusy(key)
     try {
-      const { paper } = await api<{ paper: PaperSummary }>(`/exams/${examId}/papers`, { method: 'POST', body })
-      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, { method: 'POST' })
+      const { paper } = await api<{ paper: PaperSummary }>(`/exams/${examId}/papers`, {
+        method: 'POST',
+        body,
+      })
+      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, {
+        method: 'POST',
+      })
       qc.invalidateQueries()
       router.push(`/run/${res.runner.attempt.id}`)
     } catch (e) {
@@ -83,11 +98,22 @@ export default function Home() {
       kind === 'mistake'
         ? { kind: 'mistake', source: 'bank' }
         : kind === 'review'
-          ? { kind: 'review', source: 'hybrid', counts: { single: 6, multiple: 1, judge: 1, short: 0 }, duration_min: 12 }
-          : { kind: 'targeted', source: 'hybrid', counts: { single: 8, multiple: 1, judge: 1, short: 0 }, duration_min: 15 },
+          ? {
+              kind: 'review',
+              source: 'hybrid',
+              counts: { single: 6, multiple: 1, judge: 1, short: 0 },
+              duration_min: 12,
+            }
+          : {
+              kind: 'targeted',
+              source: 'hybrid',
+              counts: { single: 8, multiple: 1, judge: 1, short: 0 },
+              duration_min: 15,
+            },
     )
 
-  const launchKp = (kpId: number) => makePaper(`kp-${kpId}`, { kind: 'chapter', source: 'hybrid', kp_ids: [kpId] })
+  const launchKp = (kpId: number) =>
+    makePaper(`kp-${kpId}`, { kind: 'chapter', source: 'hybrid', kp_ids: [kpId] })
 
   if (examsLoading) return <Loading />
   if (!exam || !examId) {
@@ -127,7 +153,12 @@ export default function Home() {
                         {e.chapters_count} 章 · {e.kps_count} 知识点 · {e.questions_count} 题
                       </small>
                     </div>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={() => addExam(e.id)} disabled={addBusy !== null}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => addExam(e.id)}
+                      disabled={addBusy !== null}
+                    >
                       {addBusy === e.id ? <Spinner size={14} /> : <Icon name="plus" size={14} />}
                       {addBusy === e.id ? '添加中…' : '添加学习'}
                     </button>
@@ -137,20 +168,32 @@ export default function Home() {
             </div>
           )}
           {exams.length === 0 && user && (
-            <p className="myexam-guide-note muted small">提示：登录后学习清单会随账号保存，换设备也能继续。</p>
+            <p className="myexam-guide-note muted small">
+              提示：登录后学习清单会随账号保存，换设备也能继续。
+            </p>
           )}
         </section>
       </div>
     )
   }
-  if (isLoading || !data) return error ? <ErrorBox message={errMsg(error)} onRetry={() => refetch()} /> : <Loading label="正在整理学习台…" />
+  if (isLoading || !data)
+    return error ? (
+      <ErrorBox message={errMsg(error)} onRetry={() => refetch()} />
+    ) : (
+      <Loading label="正在整理学习台…" />
+    )
   if (!data.exam) return null
 
   const left = daysUntil(exam.exam_date)
   const weak = data.weak_kps
   const levels = data.mastery.levels
   const trendValues = data.trend.map((t) => t.accuracy)
-  const countdown = left === null ? '未设置考试日期' : left >= 0 ? `距考试还有 ${left} 天` : `已过考试日期 ${-left} 天`
+  const countdown =
+    left === null
+      ? '未设置考试日期'
+      : left >= 0
+        ? `距考试还有 ${left} 天`
+        : `已过考试日期 ${-left} 天`
 
   // 今日计划完成态：按「今天提交过的试卷类型」判断，而不是做过任意一份卷
   const todayKinds = data.today.kinds ?? []
@@ -184,7 +227,12 @@ export default function Home() {
             <Link href="/#directory" className="hero-exam-link">
               <Icon name="plus" size={13} /> 添加考试
             </Link>
-            <button type="button" className="hero-exam-link" onClick={removeExam} disabled={removeBusy}>
+            <button
+              type="button"
+              className="hero-exam-link"
+              onClick={removeExam}
+              disabled={removeBusy}
+            >
               {removeBusy ? '移出中…' : '移出学习清单'}
             </button>
           </div>
@@ -193,10 +241,14 @@ export default function Home() {
               <span className="hero-active-text">
                 <Icon name="papers" size={15} />
                 <span>
-                  有一份试卷尚未交卷：<b>{data.active.paper_title}</b>（已答 {data.active.answered}/{data.active.question_count}）
+                  有一份试卷尚未交卷：<b>{data.active.paper_title}</b>（已答 {data.active.answered}/
+                  {data.active.question_count}）
                 </span>
               </span>
-              <button className="btn btn-primary btn-sm" onClick={() => router.push(`/run/${data.active?.attempt_id}`)}>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => router.push(`/run/${data.active?.attempt_id}`)}
+              >
                 <Icon name="play" size={14} /> 继续作答
               </button>
             </div>
@@ -275,13 +327,28 @@ export default function Home() {
             <div className="plan-title">靶向训练</div>
             <div className="plan-desc">
               {weak.length > 0 ? (
-                <>聚焦「{weak.slice(0, 2).map((w) => w.name).join('」「')}」等薄弱知识点</>
+                <>
+                  聚焦「
+                  {weak
+                    .slice(0, 2)
+                    .map((w) => w.name)
+                    .join('」「')}
+                  」等薄弱知识点
+                </>
               ) : (
                 <>根据掌握度动态组卷，专攻当前薄弱处</>
               )}
             </div>
-            <button className={`btn btn-block ${targetedDone ? 'btn-ghost' : 'btn-primary'}`} onClick={() => launchPlan('targeted')} disabled={busy !== null}>
-              {busy === 'targeted' ? <Spinner size={15} /> : <Icon name={targetedDone ? 'refresh' : 'sparkles'} size={15} />}
+            <button
+              className={`btn btn-block ${targetedDone ? 'btn-ghost' : 'btn-primary'}`}
+              onClick={() => launchPlan('targeted')}
+              disabled={busy !== null}
+            >
+              {busy === 'targeted' ? (
+                <Spinner size={15} />
+              ) : (
+                <Icon name={targetedDone ? 'refresh' : 'sparkles'} size={15} />
+              )}
               {busy === 'targeted' ? '正在组卷…' : targetedDone ? '再练一组' : '开始靶向训练'}
             </button>
           </div>
@@ -292,7 +359,11 @@ export default function Home() {
                 <Icon name="review" size={20} />
               </span>
               <span className="plan-status">
-                {data.due_count === 0 ? '已清空' : reviewDone ? '今日已完成' : `${data.due_count} 个到期`}
+                {data.due_count === 0
+                  ? '已清空'
+                  : reviewDone
+                    ? '今日已完成'
+                    : `${data.due_count} 个到期`}
               </span>
             </div>
             <div className="plan-title">间隔复习</div>
@@ -308,7 +379,11 @@ export default function Home() {
                 查看复习排期 <Icon name="arrowRight" size={15} />
               </Link>
             ) : (
-              <button className={`btn btn-block ${reviewDone ? 'btn-ghost' : 'btn-primary'}`} onClick={() => launchPlan('review')} disabled={busy !== null}>
+              <button
+                className={`btn btn-block ${reviewDone ? 'btn-ghost' : 'btn-primary'}`}
+                onClick={() => launchPlan('review')}
+                disabled={busy !== null}
+              >
                 {busy === 'review' ? <Spinner size={15} /> : <Icon name="review" size={15} />}
                 {busy === 'review' ? '正在组卷…' : reviewDone ? '再复习一组' : '开始今日复习'}
               </button>
@@ -321,7 +396,11 @@ export default function Home() {
                 <Icon name="mistakes" size={20} />
               </span>
               <span className="plan-status">
-                {data.mistakes.open === 0 ? '已攻克' : mistakeDone ? '今日已完成' : `${data.mistakes.open} 道待攻克`}
+                {data.mistakes.open === 0
+                  ? '已攻克'
+                  : mistakeDone
+                    ? '今日已完成'
+                    : `${data.mistakes.open} 道待攻克`}
               </span>
             </div>
             <div className="plan-title">错题重做</div>
@@ -337,7 +416,11 @@ export default function Home() {
                 打开错题本 <Icon name="arrowRight" size={15} />
               </Link>
             ) : (
-              <button className={`btn btn-block ${mistakeDone ? 'btn-ghost' : 'btn-primary'}`} onClick={() => launchPlan('mistake')} disabled={busy !== null}>
+              <button
+                className={`btn btn-block ${mistakeDone ? 'btn-ghost' : 'btn-primary'}`}
+                onClick={() => launchPlan('mistake')}
+                disabled={busy !== null}
+              >
                 {busy === 'mistake' ? <Spinner size={15} /> : <Icon name="refresh" size={15} />}
                 {busy === 'mistake' ? '正在组卷…' : mistakeDone ? '继续重做错题' : '重做全部错题'}
               </button>
@@ -354,7 +437,9 @@ export default function Home() {
             {data.mastery.levels.mastered ?? 0}
             <small>/ {data.mastery.total}</small>
           </div>
-          <span className="stat-note">熟悉 {data.mastery.levels.familiar ?? 0} · 巩固中 {data.mastery.levels.learning ?? 0}</span>
+          <span className="stat-note">
+            熟悉 {data.mastery.levels.familiar ?? 0} · 巩固中 {data.mastery.levels.learning ?? 0}
+          </span>
         </div>
         <div className="stat-card card">
           <span className="stat-label">待攻克错题</span>
@@ -385,14 +470,20 @@ export default function Home() {
           <div className="card-head">
             <div>
               <h3 className="card-title">当前薄弱知识点</h3>
-              <p className="card-sub">按「未掌握程度 × 重要度 + 错题 + 到期」综合排序，点「练」立即针对出题</p>
+              <p className="card-sub">
+                按「未掌握程度 × 重要度 + 错题 + 到期」综合排序，点「练」立即针对出题
+              </p>
             </div>
             <Link href="/center/mastery" className="link">
               掌握地图 <Icon name="arrowRight" size={14} />
             </Link>
           </div>
           {weak.length === 0 ? (
-            <Empty icon="target" title="暂无知识点数据" desc="先做一套诊断卷，系统会帮你找出薄弱处。" />
+            <Empty
+              icon="target"
+              title="暂无知识点数据"
+              desc="先做一套诊断卷，系统会帮你找出薄弱处。"
+            />
           ) : (
             <div className="weak-list">
               {weak.map((w, i) => (
@@ -416,7 +507,12 @@ export default function Home() {
                     disabled={busy !== null}
                     title={`练「${w.name}」`}
                   >
-                    {busy === `kp-${w.kp_id}` ? <Spinner size={12} /> : <Icon name="target" size={13} />} 练
+                    {busy === `kp-${w.kp_id}` ? (
+                      <Spinner size={12} />
+                    ) : (
+                      <Icon name="target" size={13} />
+                    )}{' '}
+                    练
                   </button>
                 </div>
               ))}
@@ -431,14 +527,20 @@ export default function Home() {
               <p className="card-sub">最近 {data.trend.length} 次作答正确率</p>
             </div>
             {data.trend.length >= 2 && (
-              <span className={`trend-delta ${trendValues[trendValues.length - 1] >= trendValues[0] ? 'up' : 'down'}`}>
+              <span
+                className={`trend-delta ${trendValues[trendValues.length - 1] >= trendValues[0] ? 'up' : 'down'}`}
+              >
                 {trendValues[trendValues.length - 1] >= trendValues[0] ? '+' : ''}
                 {trendValues[trendValues.length - 1] - trendValues[0]} pts
               </span>
             )}
           </div>
           {data.trend.length === 0 ? (
-            <Empty icon="chart" title="还没有作答记录" desc="完成第一套试卷后，这里会出现成绩趋势。" />
+            <Empty
+              icon="chart"
+              title="还没有作答记录"
+              desc="完成第一套试卷后，这里会出现成绩趋势。"
+            />
           ) : (
             <>
               <div className="trend-chart">
@@ -453,9 +555,15 @@ export default function Home() {
               </div>
               <div className="recent-list">
                 {data.recent_attempts.map((a) => (
-                  <Link href={`/center/report/${a.attempt_id}`} key={a.attempt_id} className="recent-item">
+                  <Link
+                    href={`/center/report/${a.attempt_id}`}
+                    key={a.attempt_id}
+                    className="recent-item"
+                  >
                     <KindTag kind={a.kind} label={a.kind_label} />
-                    <span className="recent-title">{a.paper_title.replace(/ · 示例作答$/, '')}</span>
+                    <span className="recent-title">
+                      {a.paper_title.replace(/ · 示例作答$/, '')}
+                    </span>
                     <span className="recent-date">{relTime(a.submitted_at)}</span>
                     <span className="recent-score num">
                       {a.score}/{a.total_score}

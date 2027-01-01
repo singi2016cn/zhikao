@@ -8,7 +8,19 @@ import { api, errMsg } from '../api'
 import { useAiSettings } from '../hooks'
 import { useUi } from '../store'
 import { Icon } from '../components/Icon'
-import { Donut, Empty, ErrorBox, KindTag, LevelBadge, Loading, MasteryBar, PassScale, Ring, Spinner, Tabs } from '../components/ui'
+import {
+  Donut,
+  Empty,
+  ErrorBox,
+  KindTag,
+  LevelBadge,
+  Loading,
+  MasteryBar,
+  PassScale,
+  Ring,
+  Spinner,
+  Tabs,
+} from '../components/ui'
 import { ERROR_TYPE_COLORS, ERROR_TYPE_LABELS, TYPE_LABELS } from '../lib/constants'
 import { fmtDate, fmtDuration, fmtDurationText, fmtScore } from '../lib/format'
 import type { AttemptReport, ReportQuestion } from '../types'
@@ -27,7 +39,8 @@ export default function Report() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['attempt', attemptId],
-    queryFn: () => api<{ status: string; report?: AttemptReport; runner?: unknown }>(`/attempts/${attemptId}`),
+    queryFn: () =>
+      api<{ status: string; report?: AttemptReport; runner?: unknown }>(`/attempts/${attemptId}`),
     enabled: Number.isFinite(attemptId),
   })
 
@@ -77,7 +90,11 @@ export default function Report() {
     if (data?.status === 'in_progress') {
       return (
         <div className="page">
-          <Empty icon="clock" title="这份试卷还没有交卷" desc="继续作答并交卷后，这里会生成成绩报告与诊断。">
+          <Empty
+            icon="clock"
+            title="这份试卷还没有交卷"
+            desc="继续作答并交卷后，这里会生成成绩报告与诊断。"
+          >
             <Link href={`/run/${attemptId}`} className="btn btn-primary">
               <Icon name="play" size={15} /> 继续作答
             </Link>
@@ -102,7 +119,9 @@ export default function Report() {
     setActionBusy(key)
     try {
       const { paper: p } = await makePaper()
-      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${p.id}/start`, { method: 'POST' })
+      const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${p.id}/start`, {
+        method: 'POST',
+      })
       qc.invalidateQueries()
       router.push(`/run/${res.runner.attempt.id}`)
     } catch (e) {
@@ -115,12 +134,22 @@ export default function Report() {
     start('targeted', () =>
       api(`/exams/${exam.id}/papers`, {
         method: 'POST',
-        body: { kind: 'targeted', source: 'hybrid', counts: { single: 8, multiple: 1, judge: 1, short: 0 }, duration_min: 15 },
+        body: {
+          kind: 'targeted',
+          source: 'hybrid',
+          counts: { single: 8, multiple: 1, judge: 1, short: 0 },
+          duration_min: 15,
+        },
       }),
     )
 
   const redoMistakes = () =>
-    start('mistake', () => api(`/exams/${exam.id}/papers`, { method: 'POST', body: { kind: 'mistake', source: 'bank' } }))
+    start('mistake', () =>
+      api(`/exams/${exam.id}/papers`, {
+        method: 'POST',
+        body: { kind: 'mistake', source: 'bank' },
+      }),
+    )
 
   // ---- AI 诊断 ----
   const runAiDirect = async () => {
@@ -139,13 +168,23 @@ export default function Report() {
 
   // kp effects
   const changed = attempt.kp_effects.filter((k) => Math.abs(k.after - k.before) >= 1)
-  const improved = [...changed].filter((k) => k.after > k.before).sort((a, b) => b.after - b.before - (a.after - a.before))
-  const declined = [...changed].filter((k) => k.after < k.before).sort((a, b) => a.after - a.before - (b.after - b.before))
+  const improved = [...changed]
+    .filter((k) => k.after > k.before)
+    .sort((a, b) => b.after - b.before - (a.after - a.before))
+  const declined = [...changed]
+    .filter((k) => k.after < k.before)
+    .sort((a, b) => a.after - a.before - (b.after - b.before))
   const kpList = showAllKps ? attempt.kp_effects : [...improved, ...declined].slice(0, 10)
 
   const wrongTotal = grouped.wrong.length + grouped.unanswered.length
   // 没有错题但存在未作答时，默认展示「未答」而不是空的「错题」页
-  const activeFilter: QFilter = !filterTouched && filter === 'wrong' && grouped.wrong.length === 0 && grouped.unanswered.length > 0 ? 'unanswered' : filter
+  const activeFilter: QFilter =
+    !filterTouched &&
+    filter === 'wrong' &&
+    grouped.wrong.length === 0 &&
+    grouped.unanswered.length > 0
+      ? 'unanswered'
+      : filter
 
   return (
     <div className="page report-page">
@@ -159,7 +198,8 @@ export default function Report() {
       <section className={`report-hero card ${passed ? 'passed' : 'failed'}`}>
         <div className="report-hero-main">
           <div className="eyebrow">
-            <KindTag kind={paper.kind} label={paper.kind_label} /> · {fmtDate(attempt.submitted_at, true)}
+            <KindTag kind={paper.kind} label={paper.kind_label} /> ·{' '}
+            {fmtDate(attempt.submitted_at, true)}
           </div>
           <h1 className="report-title">{paper.title}</h1>
           <p className="report-headline">{analysis.headline}</p>
@@ -179,7 +219,12 @@ export default function Report() {
             </div>
           </div>
 
-          <PassScale score={attempt.score} total={attempt.total_score} pass={paper.pass_score} height={10} />
+          <PassScale
+            score={attempt.score}
+            total={attempt.total_score}
+            pass={paper.pass_score}
+            height={10}
+          />
 
           <div className="report-meta">
             <span>
@@ -192,15 +237,22 @@ export default function Report() {
               <i className="dot muted" /> 未答 <b className="num">{analysis.unanswered}</b> 题
             </span>
             <span>
-              <Icon name="clock" size={14} /> 用时 <b className="num">{fmtDurationText(attempt.duration_sec)}</b>
+              <Icon name="clock" size={14} /> 用时{' '}
+              <b className="num">{fmtDurationText(attempt.duration_sec)}</b>
             </span>
             <span>
-              <Icon name="layers" size={14} /> {questions.length} 题 / 满分 {fmtScore(attempt.total_score)}
+              <Icon name="layers" size={14} /> {questions.length} 题 / 满分{' '}
+              {fmtScore(attempt.total_score)}
             </span>
           </div>
         </div>
         <div className="report-hero-side">
-          <Ring value={accuracy} size={148} stroke={11} color={passed ? 'var(--jade)' : 'var(--accent)'}>
+          <Ring
+            value={accuracy}
+            size={148}
+            stroke={11}
+            color={passed ? 'var(--jade)' : 'var(--accent)'}
+          >
             <div className="ring-num">
               {Math.round(accuracy)}
               <small>%</small>
@@ -208,7 +260,11 @@ export default function Report() {
             <div className="ring-cap">得分率</div>
           </Ring>
           <div className="report-hero-actions">
-            <button className="btn btn-primary" onClick={trainTargeted} disabled={actionBusy !== null}>
+            <button
+              className="btn btn-primary"
+              onClick={trainTargeted}
+              disabled={actionBusy !== null}
+            >
               {actionBusy === 'targeted' ? <Spinner size={15} /> : <Icon name="target" size={15} />}
               {actionBusy === 'targeted' ? '组卷中…' : '再次靶向训练'}
             </button>
@@ -244,7 +300,19 @@ export default function Report() {
                       </span>
                     </div>
                     <div className="chapter-stat-bar">
-                      <MasteryBar value={rate} level={rate >= 80 ? 'mastered' : rate >= 60 ? 'familiar' : rate >= 40 ? 'learning' : 'weak'} height={7} />
+                      <MasteryBar
+                        value={rate}
+                        level={
+                          rate >= 80
+                            ? 'mastered'
+                            : rate >= 60
+                              ? 'familiar'
+                              : rate >= 40
+                                ? 'learning'
+                                : 'weak'
+                        }
+                        height={7}
+                      />
                     </div>
                   </div>
                 )
@@ -264,7 +332,11 @@ export default function Report() {
             <Empty icon="award" title="全卷无错题" desc="这次答得很稳，继续保持。" />
           ) : (
             <div className="error-dist">
-              <Donut data={errorCounts.map((e) => ({ label: e.label, value: e.count, color: e.color }))} size={132} thickness={16}>
+              <Donut
+                data={errorCounts.map((e) => ({ label: e.label, value: e.count, color: e.color }))}
+                size={132}
+                thickness={16}
+              >
                 <div className="ring-num sm">{wrongTotal}</div>
                 <div className="ring-cap xs">错题</div>
               </Donut>
@@ -274,7 +346,9 @@ export default function Report() {
                     <i className="dot" style={{ background: e.color }} />
                     <span className="error-legend-label">{e.label}</span>
                     <b className="num">{e.count}</b>
-                    <small className="muted">{Math.round((e.count / Math.max(1, wrongTotal)) * 100)}%</small>
+                    <small className="muted">
+                      {Math.round((e.count / Math.max(1, wrongTotal)) * 100)}%
+                    </small>
                   </div>
                 ))}
               </div>
@@ -343,7 +417,12 @@ export default function Report() {
                 <span className="pill pill-blue">
                   <Icon name="chart" size={13} /> 进步明显
                 </span>
-                <span className="muted">{analysis.improved.slice(0, 6).map((i) => `${i.name} +${Math.round(i.after - i.before)}%`).join('、')}</span>
+                <span className="muted">
+                  {analysis.improved
+                    .slice(0, 6)
+                    .map((i) => `${i.name} +${Math.round(i.after - i.before)}%`)
+                    .join('、')}
+                </span>
               </div>
             )}
           </div>
@@ -423,7 +502,10 @@ export default function Report() {
               <div className="ai-error-types">
                 {Object.entries(aiAnalysis.error_types).map(([type, v]) => (
                   <div className="ai-error-item" key={type}>
-                    <span className="ai-error-label" style={{ borderColor: ERROR_TYPE_COLORS[type] ?? 'var(--border-strong)' }}>
+                    <span
+                      className="ai-error-label"
+                      style={{ borderColor: ERROR_TYPE_COLORS[type] ?? 'var(--border-strong)' }}
+                    >
                       {v.label || ERROR_TYPE_LABELS[type] || type}
                     </span>
                     <span className="ai-error-comment">{v.comment}</span>
@@ -471,8 +553,13 @@ export default function Report() {
             )}
             <div className="ai-result-foot">
               {aiConfigured && (
-                <button className="btn btn-ghost btn-sm" onClick={runAiDirect} disabled={aiBusy !== null}>
-                  {aiBusy === 'direct' ? <Spinner size={14} /> : <Icon name="refresh" size={14} />} 重新生成
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={runAiDirect}
+                  disabled={aiBusy !== null}
+                >
+                  {aiBusy === 'direct' ? <Spinner size={14} /> : <Icon name="refresh" size={14} />}{' '}
+                  重新生成
                 </button>
               )}
             </div>
@@ -494,7 +581,10 @@ export default function Report() {
           <div className="ai-empty">
             <div className="ai-empty-text">
               <b>AI 深度诊断暂未开启</b>
-              <span>管理员在后台开启 AI 命题后，这里会自动提供更细致的错因分析与提升建议；当前可先参考上方的薄弱点与学习建议。</span>
+              <span>
+                管理员在后台开启 AI
+                命题后，这里会自动提供更细致的错因分析与提升建议；当前可先参考上方的薄弱点与学习建议。
+              </span>
             </div>
           </div>
         )}
@@ -506,7 +596,8 @@ export default function Report() {
           <div>
             <h3 className="card-title">逐题解析</h3>
             <p className="card-sub">
-              错题 {grouped.wrong.length} · 未答 {grouped.unanswered.length} · 答对 {grouped.correct.length}
+              错题 {grouped.wrong.length} · 未答 {grouped.unanswered.length} · 答对{' '}
+              {grouped.correct.length}
             </p>
           </div>
           <Tabs<QFilter>
@@ -527,7 +618,13 @@ export default function Report() {
         {grouped[activeFilter].length === 0 ? (
           <Empty
             icon={activeFilter === 'wrong' ? 'award' : 'papers'}
-            title={activeFilter === 'wrong' ? '没有错题' : activeFilter === 'unanswered' ? '没有未作答的题' : '这里还没有题目'}
+            title={
+              activeFilter === 'wrong'
+                ? '没有错题'
+                : activeFilter === 'unanswered'
+                  ? '没有未作答的题'
+                  : '这里还没有题目'
+            }
           />
         ) : (
           <div className="review-list">
@@ -546,14 +643,22 @@ export default function Report() {
             </span>
             <div>
               <b>这份成绩只保存在当前浏览器</b>
-              <span>登录后保存做题历史、错题本与掌握度，之后按你的薄弱点动态组卷，换设备也能接着学；本浏览器里已有的记录会自动合并。</span>
+              <span>
+                登录后保存做题历史、错题本与掌握度，之后按你的薄弱点动态组卷，换设备也能接着学；本浏览器里已有的记录会自动合并。
+              </span>
             </div>
           </div>
           <div className="guest-save-actions">
-            <Link href={`/login?next=${encodeURIComponent(`/center/report/${attemptId}`)}`} className="btn btn-primary btn-sm">
+            <Link
+              href={`/login?next=${encodeURIComponent(`/center/report/${attemptId}`)}`}
+              className="btn btn-primary btn-sm"
+            >
               登录并保存
             </Link>
-            <Link href={`/register?next=${encodeURIComponent(`/center/report/${attemptId}`)}`} className="btn btn-ghost btn-sm">
+            <Link
+              href={`/register?next=${encodeURIComponent(`/center/report/${attemptId}`)}`}
+              className="btn btn-ghost btn-sm"
+            >
               注册新账号
             </Link>
           </div>
@@ -568,10 +673,10 @@ export default function Report() {
           <Icon name="mistakes" size={15} /> 打开错题本
         </Link>
         <button className="btn btn-primary" onClick={trainTargeted} disabled={actionBusy !== null}>
-          {actionBusy === 'targeted' ? <Spinner size={15} /> : <Icon name="target" size={15} />} 根据结果再练一组靶向卷
+          {actionBusy === 'targeted' ? <Spinner size={15} /> : <Icon name="target" size={15} />}{' '}
+          根据结果再练一组靶向卷
         </button>
       </div>
-
     </div>
   )
 }
@@ -590,17 +695,30 @@ function QuestionReview({ q }: { q: ReportQuestion }) {
   const statusLabel = status === 'unanswered' ? '未作答' : status === 'correct' ? '答对' : '答错'
   return (
     <article className={`review-item ${status}`}>
-      <button type="button" className="review-head" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+      <button
+        type="button"
+        className="review-head"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+      >
         <span className={`review-no num ${status}`}>{q.index}</span>
         <span className="review-head-main">
           <span className="review-stem-preview">{q.stem}</span>
           <span className="review-tags">
             <span className={`q-type type-${q.type}`}>{TYPE_LABELS[q.type]}</span>
-            <span className={`pill ${status === 'correct' ? 'pill-jade' : status === 'wrong' ? 'pill-rose' : 'pill-muted'}`}>{statusLabel}</span>
+            <span
+              className={`pill ${status === 'correct' ? 'pill-jade' : status === 'wrong' ? 'pill-rose' : 'pill-muted'}`}
+            >
+              {statusLabel}
+            </span>
             <span className="num muted">
               得分 {fmtScore(q.earned)}/{fmtScore(q.score)}
             </span>
-            {q.error_type && <span className="chip chip-warm xs">{ERROR_TYPE_LABELS[q.error_type] ?? q.error_type}</span>}
+            {q.error_type && (
+              <span className="chip chip-warm xs">
+                {ERROR_TYPE_LABELS[q.error_type] ?? q.error_type}
+              </span>
+            )}
             {q.kp_names.length > 0 && <span className="muted small">{q.kp_names.join(' · ')}</span>}
           </span>
         </span>
@@ -624,16 +742,31 @@ function QuestionReview({ q }: { q: ReportQuestion }) {
             </div>
           ) : (
             <div className="review-options">
-              {(q.options.length > 0 ? q.options : q.type === 'judge' ? [{ key: 'A', text: '正确' }, { key: 'B', text: '错误' }] : []).map((opt) => {
+              {(q.options.length > 0
+                ? q.options
+                : q.type === 'judge'
+                  ? [
+                      { key: 'A', text: '正确' },
+                      { key: 'B', text: '错误' },
+                    ]
+                  : []
+              ).map((opt) => {
                 const isCorrect = q.answer.includes(opt.key)
                 const isMine = q.user_answer.includes(opt.key)
                 return (
-                  <div className={`review-option ${isCorrect ? 'correct' : ''} ${isMine && !isCorrect ? 'wrong' : ''}`} key={opt.key}>
+                  <div
+                    className={`review-option ${isCorrect ? 'correct' : ''} ${isMine && !isCorrect ? 'wrong' : ''}`}
+                    key={opt.key}
+                  >
                     <span className="q-option-key">{opt.key}</span>
                     <span className="review-option-text">{opt.text}</span>
                     <span className="review-option-tags">
                       {isCorrect && <span className="opt-tag right">正确答案</span>}
-                      {isMine && <span className={`opt-tag ${isCorrect ? 'mine-ok' : 'mine'}`}>你的选择</span>}
+                      {isMine && (
+                        <span className={`opt-tag ${isCorrect ? 'mine-ok' : 'mine'}`}>
+                          你的选择
+                        </span>
+                      )}
                     </span>
                   </div>
                 )
@@ -644,7 +777,8 @@ function QuestionReview({ q }: { q: ReportQuestion }) {
           {q.type !== 'short' && (
             <div className="review-answer-line">
               <span>
-                你的答案：<b className={q.is_correct ? 'ok' : 'bad'}>{q.user_answer.join('') || '未作答'}</b>
+                你的答案：
+                <b className={q.is_correct ? 'ok' : 'bad'}>{q.user_answer.join('') || '未作答'}</b>
               </span>
               <span>
                 正确答案：<b className="ok">{q.answer.join('')}</b>

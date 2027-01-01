@@ -4,7 +4,8 @@ import { Providers } from './providers'
 
 export const metadata: Metadata = {
   title: '知考 · 智能备考',
-  description: '按考纲拆解知识点，按你的掌握程度动态组卷，自动诊断错题、安排间隔重复复习，直到把每个知识点掌握。',
+  description:
+    '按考纲拆解知识点，按你的掌握程度动态组卷，自动诊断错题、安排间隔重复复习，直到把每个知识点掌握。',
 }
 
 export const viewport: Viewport = {

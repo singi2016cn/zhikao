@@ -196,7 +196,13 @@ export interface LocalAnalysis {
   headline: string
   passed: boolean
   rate: number
-  chapter_stats: { chapter_id: number; name: string; total: number; correct: number; rate: number }[]
+  chapter_stats: {
+    chapter_id: number
+    name: string
+    total: number
+    correct: number
+    rate: number
+  }[]
   error_type_counts: Record<string, { label: string; count: number }>
   unanswered: number
   weak_points: { kp_id: number; name: string; mastery: number; level: KpLevel }[]
@@ -315,7 +321,13 @@ export interface DashboardData {
   attempts_count: number
   streak: number
   weak_kps: PriorityKp[]
-  trend: { attempt_id: number; label: string; accuracy: number; score: number; total_score: number }[]
+  trend: {
+    attempt_id: number
+    label: string
+    accuracy: number
+    score: number
+    total_score: number
+  }[]
   recent_attempts: {
     attempt_id: number
     paper_id: number
@@ -342,7 +354,16 @@ export interface DashboardData {
 
 export interface MasteryResponse {
   exam: { id: number; name: string }
-  summary: { total: number; untouched: number; weak: number; learning: number; familiar: number; mastered: number; due: number; avg: number }
+  summary: {
+    total: number
+    untouched: number
+    weak: number
+    learning: number
+    familiar: number
+    mastered: number
+    due: number
+    avg: number
+  }
   chapters: Chapter[]
 }
 
@@ -371,12 +392,21 @@ export interface OutlineDraft {
   exam_date?: string
   duration_min: number
   pass_ratio: number
-  chapters: { name: string; description?: string; kps: { name: string; summary?: string; importance?: number }[] }[]
+  chapters: {
+    name: string
+    description?: string
+    kps: { name: string; summary?: string; importance?: number }[]
+  }[]
 }
 
 export interface HotPaper extends PaperSummary {
   hot_score: number
-  exam: { id: number | null; name: string | null; short_name: string | null; category: string | null } | null
+  exam: {
+    id: number | null
+    name: string | null
+    short_name: string | null
+    category: string | null
+  } | null
 }
 
 /** 考试分类介绍（后台可编辑，前台「考试分类」详情弹窗展示） */
@@ -442,7 +472,14 @@ export interface DirectoryTrack {
 export interface DirectoryData {
   edition: string
   note: string
-  stats: { total: number; tech: number; skill: number; admission: number; evaluation: number; online: number }
+  stats: {
+    total: number
+    tech: number
+    skill: number
+    admission: number
+    evaluation: number
+    online: number
+  }
   tracks: DirectoryTrack[]
 }
 

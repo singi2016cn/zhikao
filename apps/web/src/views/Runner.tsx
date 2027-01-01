@@ -87,7 +87,8 @@ export default function Runner() {
         timeRef.current = { ...((p?.time_by_q ?? {}) as Record<string, number>) }
         const startIdx = Math.max(0, Math.min(r.questions.length - 1, Number(p?.current) || 0))
         indexRef.current = startIdx
-        deadlineRef.current = new Date(r.attempt.started_at).getTime() + r.paper.duration_min * 60_000
+        deadlineRef.current =
+          new Date(r.attempt.started_at).getTime() + r.paper.duration_min * 60_000
         setAnswers(initAnswers)
         setFlagged(initFlagged)
         setIndex(startIdx)
@@ -106,28 +107,31 @@ export default function Runner() {
   const current = questions[index]
 
   // ---- 保存进度 ----
-  const persist = useCallback(async (force = false) => {
-    const d = dataRef.current
-    if (!d || submittingRef.current) return
-    if (!force && !dirtyRef.current) return
-    dirtyRef.current = false
-    try {
-      await api(`/attempts/${attemptId}/progress`, {
-        method: 'POST',
-        body: {
-          progress: {
-            answers: answersRef.current,
-            flagged: flaggedRef.current,
-            time_by_q: timeRef.current,
-            current: indexRef.current,
+  const persist = useCallback(
+    async (force = false) => {
+      const d = dataRef.current
+      if (!d || submittingRef.current) return
+      if (!force && !dirtyRef.current) return
+      dirtyRef.current = false
+      try {
+        await api(`/attempts/${attemptId}/progress`, {
+          method: 'POST',
+          body: {
+            progress: {
+              answers: answersRef.current,
+              flagged: flaggedRef.current,
+              time_by_q: timeRef.current,
+              current: indexRef.current,
+            },
           },
-        },
-      })
-      setSavedAt(Date.now())
-    } catch {
-      dirtyRef.current = true
-    }
-  }, [attemptId])
+        })
+        setSavedAt(Date.now())
+      } catch {
+        dirtyRef.current = true
+      }
+    },
+    [attemptId],
+  )
 
   // 定时保存 + 切后台 / 离开前保存
   useEffect(() => {
@@ -238,10 +242,13 @@ export default function Runner() {
     setGradeOpen(false)
     try {
       const clean = buildCleanAnswers()
-      const res = await api<{ status: string; report: AttemptReport }>(`/attempts/${attemptId}/submit`, {
-        method: 'POST',
-        body: { answers: clean, selfGrades: grades },
-      })
+      const res = await api<{ status: string; report: AttemptReport }>(
+        `/attempts/${attemptId}/submit`,
+        {
+          method: 'POST',
+          body: { answers: clean, selfGrades: grades },
+        },
+      )
       dirtyRef.current = false
       qc.invalidateQueries()
       if (auto) notify('已自动交卷，正在生成成绩报告…', 'info')
@@ -254,7 +261,13 @@ export default function Runner() {
     }
   }
 
-  const shortAnswered = useMemo(() => questions.filter((q) => q.type === 'short' && (answers[String(q.id)] ?? []).some((v) => v.trim() !== '')), [questions, answers])
+  const shortAnswered = useMemo(
+    () =>
+      questions.filter(
+        (q) => q.type === 'short' && (answers[String(q.id)] ?? []).some((v) => v.trim() !== ''),
+      ),
+    [questions, answers],
+  )
   const answeredCount = useMemo(
     () =>
       questions.filter((q) => {
@@ -299,7 +312,11 @@ export default function Runner() {
       expiredRef.current = true
       const grades: Record<string, boolean> = {}
       for (const q of data.questions) {
-        if (q.type === 'short' && (answersRef.current[String(q.id)] ?? []).some((v) => v.trim() !== '')) grades[String(q.id)] = true
+        if (
+          q.type === 'short' &&
+          (answersRef.current[String(q.id)] ?? []).some((v) => v.trim() !== '')
+        )
+          grades[String(q.id)] = true
       }
       notify('考试时间已到，正在自动交卷…', 'info')
       doSubmit(grades, true)
@@ -312,7 +329,8 @@ export default function Runner() {
     if (!data || confirmOpen || gradeOpen) return
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable))
+        return
       if (e.key === 'Escape') {
         setSheetOpen(false)
         return
@@ -338,7 +356,9 @@ export default function Runner() {
         if (!target) return
         if (q.type === 'multiple') {
           const cur = answersRef.current[String(q.id)] ?? []
-          const next = cur.includes(target) ? cur.filter((k) => k !== target) : [...cur, target].sort()
+          const next = cur.includes(target)
+            ? cur.filter((k) => k !== target)
+            : [...cur, target].sort()
           setAnswerFor(q.id, next)
         } else {
           setAnswerFor(q.id, [target])
@@ -390,7 +410,12 @@ export default function Runner() {
     <div className="runner">
       <header className="runner-top">
         <div className="runner-top-left">
-          <Link href="/center" className="icon-btn" title="返回个人中心（进度已自动保存）" aria-label="返回个人中心">
+          <Link
+            href="/center"
+            className="icon-btn"
+            title="返回个人中心（进度已自动保存）"
+            aria-label="返回个人中心"
+          >
             <Icon name="arrowLeft" size={18} />
           </Link>
           <div className="runner-title">
@@ -402,7 +427,12 @@ export default function Runner() {
               {data.exam.name}
               {savedAt && (
                 <span className="runner-saved">
-                  <Icon name="check" size={12} /> 已自动保存 {new Date(savedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                  <Icon name="check" size={12} /> 已自动保存{' '}
+                  {new Date(savedAt).toLocaleTimeString('zh-CN', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                  })}
                 </span>
               )}
             </div>
@@ -415,7 +445,8 @@ export default function Runner() {
         </div>
         <div className="runner-top-right">
           <button className="btn btn-ghost btn-sm sheet-toggle" onClick={() => setSheetOpen(true)}>
-            <Icon name="list" size={15} /> <span className="sheet-toggle-label">答题卡</span> {answeredCount}/{questions.length}
+            <Icon name="list" size={15} /> <span className="sheet-toggle-label">答题卡</span>{' '}
+            {answeredCount}/{questions.length}
           </button>
           <button className="btn btn-primary btn-sm" onClick={requestSubmit} disabled={submitting}>
             {submitting ? <Spinner size={14} /> : <Icon name="send" size={14} />} 交卷
@@ -439,7 +470,11 @@ export default function Runner() {
                 <span className="q-score num">{q.score} 分</span>
                 <span className={`q-diff diff-${q.difficulty}`}>{diffLabel(q.difficulty)}</span>
               </div>
-              <button className={`flag-btn ${isFlagged ? 'on' : ''}`} onClick={() => toggleFlag(q.id)} aria-pressed={isFlagged}>
+              <button
+                className={`flag-btn ${isFlagged ? 'on' : ''}`}
+                onClick={() => toggleFlag(q.id)}
+                aria-pressed={isFlagged}
+              >
                 <Icon name="flag" size={15} /> {isFlagged ? '已标记' : '标记'}
               </button>
             </div>
@@ -463,10 +498,13 @@ export default function Runner() {
                   rows={6}
                   placeholder="在这里写下你的答案。交卷后可与参考答案对照并自评。"
                   value={myAns[0] ?? ''}
-                  onChange={(e) => setAnswerFor(q.id, e.target.value === '' ? [] : [e.target.value])}
+                  onChange={(e) =>
+                    setAnswerFor(q.id, e.target.value === '' ? [] : [e.target.value])
+                  }
                 />
                 <div className="q-short-hint">
-                  <Icon name="lightbulb" size={14} /> 简答题不计字数：写出关键要点（名词、步骤、公式）即可；交卷前会有一次参考答案自评。
+                  <Icon name="lightbulb" size={14} />{' '}
+                  简答题不计字数：写出关键要点（名词、步骤、公式）即可；交卷前会有一次参考答案自评。
                 </div>
               </div>
             ) : (
@@ -480,7 +518,9 @@ export default function Runner() {
                       className={`q-option ${selected ? 'selected' : ''}`}
                       onClick={() => {
                         if (q.type === 'multiple') {
-                          const next = selected ? myAns.filter((k) => k !== opt.key) : [...myAns, opt.key].sort()
+                          const next = selected
+                            ? myAns.filter((k) => k !== opt.key)
+                            : [...myAns, opt.key].sort()
                           setAnswerFor(q.id, next)
                         } else {
                           setAnswerFor(q.id, [opt.key])
@@ -490,30 +530,53 @@ export default function Runner() {
                       <span className="q-option-key">{opt.key}</span>
                       <span className="q-option-text">{opt.text}</span>
                       <span className="q-option-mark">
-                        {q.type === 'multiple' ? <i className={`sq ${selected ? 'on' : ''}`} /> : <i className={`rd ${selected ? 'on' : ''}`} />}
+                        {q.type === 'multiple' ? (
+                          <i className={`sq ${selected ? 'on' : ''}`} />
+                        ) : (
+                          <i className={`rd ${selected ? 'on' : ''}`} />
+                        )}
                         <small className="q-option-hotkey">{String.fromCharCode(65 + i)}</small>
                       </span>
                     </button>
                   )
                 })}
-                {q.type === 'multiple' && <div className="q-multi-hint">多选题：选出所有正确选项，少选、错选均不得分。</div>}
+                {q.type === 'multiple' && (
+                  <div className="q-multi-hint">多选题：选出所有正确选项，少选、错选均不得分。</div>
+                )}
               </div>
             )}
           </section>
 
           <div className="runner-nav">
-            <button className="btn btn-ghost" onClick={() => goTo(index - 1)} disabled={index === 0}>
+            <button
+              className="btn btn-ghost"
+              onClick={() => goTo(index - 1)}
+              disabled={index === 0}
+            >
               <Icon name="arrowLeft" size={15} /> 上一题
             </button>
             <div className="runner-nav-mid">
-              <span>已答 {answeredCount} / {questions.length}</span>
-              {isFlagged && <span className="runner-nav-flag"><Icon name="flag" size={12} /> 已标记，待回看</span>}
+              <span>
+                已答 {answeredCount} / {questions.length}
+              </span>
+              {isFlagged && (
+                <span className="runner-nav-flag">
+                  <Icon name="flag" size={12} /> 已标记，待回看
+                </span>
+              )}
             </div>
-            <button className="btn btn-primary" onClick={() => (index === questions.length - 1 ? requestSubmit() : goTo(index + 1))}>
-              {index === questions.length - 1 ? '完成并交卷' : '下一题'} <Icon name="arrowRight" size={15} />
+            <button
+              className="btn btn-primary"
+              onClick={() => (index === questions.length - 1 ? requestSubmit() : goTo(index + 1))}
+            >
+              {index === questions.length - 1 ? '完成并交卷' : '下一题'}{' '}
+              <Icon name="arrowRight" size={15} />
             </button>
           </div>
-          <div className="runner-kbd-hint">快捷键：← → 切题 · A/B/C/D 选择 · F 标记{Object.keys(flagged).length > 0 ? ` · 已标记 ${flaggedCount} 题` : ''}</div>
+          <div className="runner-kbd-hint">
+            快捷键：← → 切题 · A/B/C/D 选择 · F 标记
+            {Object.keys(flagged).length > 0 ? ` · 已标记 ${flaggedCount} 题` : ''}
+          </div>
         </main>
 
         <aside className={`sheet ${sheetOpen ? 'open' : ''}`}>
@@ -521,10 +584,15 @@ export default function Runner() {
             <div>
               <b>答题卡</b>
               <span className="muted">
-                已答 {answeredCount} · 未答 {unanswered} · 标记 {Object.values(flagged).filter(Boolean).length}
+                已答 {answeredCount} · 未答 {unanswered} · 标记{' '}
+                {Object.values(flagged).filter(Boolean).length}
               </span>
             </div>
-            <button className="icon-btn sheet-close" onClick={() => setSheetOpen(false)} aria-label="收起答题卡">
+            <button
+              className="icon-btn sheet-close"
+              onClick={() => setSheetOpen(false)}
+              aria-label="收起答题卡"
+            >
               <Icon name="x" size={18} />
             </button>
           </div>
@@ -547,12 +615,24 @@ export default function Runner() {
             })}
           </div>
           <div className="sheet-legend">
-            <span><i className="lg answered" /> 已答</span>
-            <span><i className="lg" /> 未答</span>
-            <span><i className="lg current" /> 当前</span>
-            <span><i className="lg flagged" /> 标记</span>
+            <span>
+              <i className="lg answered" /> 已答
+            </span>
+            <span>
+              <i className="lg" /> 未答
+            </span>
+            <span>
+              <i className="lg current" /> 当前
+            </span>
+            <span>
+              <i className="lg flagged" /> 标记
+            </span>
           </div>
-          <button className="btn btn-primary btn-block" onClick={requestSubmit} disabled={submitting}>
+          <button
+            className="btn btn-primary btn-block"
+            onClick={requestSubmit}
+            disabled={submitting}
+          >
             {submitting ? <Spinner size={15} /> : <Icon name="send" size={15} />} 交卷并查看报告
           </button>
           <p className="sheet-tip">作答进度会自动保存；即使现在关闭页面，回来也能接着做。</p>
@@ -568,7 +648,11 @@ export default function Runner() {
         width={440}
         footer={
           <>
-            <button className="btn btn-ghost" onClick={() => setConfirmOpen(false)} disabled={submitting}>
+            <button
+              className="btn btn-ghost"
+              onClick={() => setConfirmOpen(false)}
+              disabled={submitting}
+            >
               再检查一下
             </button>
             <button className="btn btn-primary" onClick={() => doSubmit({})} disabled={submitting}>
@@ -625,10 +709,18 @@ export default function Runner() {
         width={640}
         footer={
           <>
-            <button className="btn btn-ghost" onClick={() => setGradeOpen(false)} disabled={submitting}>
+            <button
+              className="btn btn-ghost"
+              onClick={() => setGradeOpen(false)}
+              disabled={submitting}
+            >
               返回检查
             </button>
-            <button className="btn btn-primary" onClick={submitWithSelfGrades} disabled={submitting}>
+            <button
+              className="btn btn-primary"
+              onClick={submitWithSelfGrades}
+              disabled={submitting}
+            >
               {submitting ? <Spinner size={15} /> : <Icon name="check" size={15} />} 提交自评并交卷
             </button>
           </>
@@ -665,10 +757,18 @@ export default function Runner() {
                   </div>
                 </div>
                 <div className="grade-toggle">
-                  <button type="button" className={`seg-item ${ok ? 'active jade' : ''}`} onClick={() => setSelfGrades((g) => ({ ...g, [String(sq.id)]: true }))}>
+                  <button
+                    type="button"
+                    className={`seg-item ${ok ? 'active jade' : ''}`}
+                    onClick={() => setSelfGrades((g) => ({ ...g, [String(sq.id)]: true }))}
+                  >
                     <Icon name="check" size={14} /> 答对了
                   </button>
-                  <button type="button" className={`seg-item ${!ok ? 'active rose' : ''}`} onClick={() => setSelfGrades((g) => ({ ...g, [String(sq.id)]: false }))}>
+                  <button
+                    type="button"
+                    className={`seg-item ${!ok ? 'active rose' : ''}`}
+                    onClick={() => setSelfGrades((g) => ({ ...g, [String(sq.id)]: false }))}
+                  >
                     <Icon name="x" size={14} /> 没答对
                   </button>
                 </div>

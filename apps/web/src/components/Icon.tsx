@@ -98,7 +98,27 @@ const P: Record<string, LucideIcon> = {
   devices: MonitorSmartphone,
 }
 
-export function Icon({ name, size = 18, strokeWidth = 1.7, className = '', style }: { name: string; size?: number; strokeWidth?: number; className?: string; style?: CSSProperties }) {
+export function Icon({
+  name,
+  size = 18,
+  strokeWidth = 1.7,
+  className = '',
+  style,
+}: {
+  name: string
+  size?: number
+  strokeWidth?: number
+  className?: string
+  style?: CSSProperties
+}) {
   const C = P[name] ?? Info
-  return <C className={`icon ${className}`} style={style} size={size} strokeWidth={strokeWidth} aria-hidden="true" />
+  return (
+    <C
+      className={`icon ${className}`}
+      style={style}
+      size={size}
+      strokeWidth={strokeWidth}
+      aria-hidden="true"
+    />
+  )
 }

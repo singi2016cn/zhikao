@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // 前台站点地址：用于拼接邮件中的退订链接等
+    'web_url' => env('WEB_APP_URL', 'http://127.0.0.1:3000'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

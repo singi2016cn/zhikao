@@ -330,3 +330,11 @@
 
 - 新增 `.agent/roadmap.md`：盘点现状（75 场考试 / 713 章 / 1552 知识点 / 6188 题 / 300 张展示卷、CI 门禁与 ECS 自动部署），按风险列出 P0 安全问题（`/settings/ai` 写接口、`/ai/outline`、`/export` 无管理员鉴权；AI 消耗接口无限流）、P1 订阅只落库不发送、2026 题池克隆债务、运维缺少备份回滚与队列/定时任务、工程缺少前端 lint 与静态分析，并给出阶段 0~4 路线图、Top 5 立即执行项与三个月验收指标。
 - `.agent/README.md` 增加 `roadmap.md` 索引。
+
+## 2027-01-02 · 阶段 0 安全止血与工程基线 + 订阅邮件闭环
+
+- **管理类 API 鉴权**：新增 `App\Http\Middleware\EnsureAdmin`（别名 `admin.api`），`PUT /api/settings/ai`、`POST /api/settings/ai/test`、`POST /api/ai/outline`、`GET /api/export` 改为仅管理员 Bearer Token 可访问（游客 401 / 普通用户 403）；`GET /api/export` 改为分块流式输出，修复整库导出内存溢出（128M 限制）。测试见 `AdminApiGuardTest`。
+- **AI 限流与用量统计**：组卷 60/分、AI 组卷 30/分、AI 诊断与 AI 大纲 20/分；新增 `App\Support\AiUsage` 在 `AiClient::chat` 成功/失败时按天计数到 `settings.ai_usage`（保留 30 天），后台 AI 配置页显示今日与近 30 天统计。
+- **反馈截图治理**：新增 `php artisan feedback:prune [--days=180]` 清理超期已处理反馈与孤儿截图，`routes/console.php` 注册每日 03:30 定时任务。
+- **前端工程基线**：接入 ESLint（`eslint-config-next` 16，0 error / 25 warning）与 Prettier（忽略 `globals.css`），新增 `npm run lint:web` / `format:web` / `format:check:web`，CI 与 `release.mjs` 均已纳入；依赖审计以告警方式加入 CI，新增 `.github/dependabot.yml`。Larastan 因当前网络下载 phpstan 包过慢暂缓接入，保留在路线图阶段 0 待办。
+- **订阅邮件闭环**：迁移 `2027_01_02_000000_add_notifications_to_exam_subscriptions_table.php` 增加 `unsubscribe_token` / `notified_events` / `last_notified_at`；新增 `ExamSubscriptionMail` 与邮件模板（确认邮件 + 临近考试提醒），订阅首次成功发确认邮件（重复提交不重发），新增 `GET/POST /api/subscriptions/unsubscribe` 与前台 `/unsubscribe` 退订页，新增 `php artisan subscriptions:notify [--days=14] [--dry-run]` 并注册每日 09:00 定时任务；本地 `.env` 已配置真实 163 SMTP 并实测发信成功（密钥只存本地 `.env`，未进仓库）。测试见 `SubscriptionMailTest`。

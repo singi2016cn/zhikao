@@ -29,7 +29,10 @@ function bindErrorHooks() {
     if (e.message) push(`${e.message}${e.filename ? ` @ ${e.filename}:${e.lineno}` : ''}`)
   })
   window.addEventListener('unhandledrejection', (e) => {
-    const reason = e.reason instanceof Error ? `${e.reason.message}\n${e.reason.stack ?? ''}` : String(e.reason ?? '')
+    const reason =
+      e.reason instanceof Error
+        ? `${e.reason.message}\n${e.reason.stack ?? ''}`
+        : String(e.reason ?? '')
     if (reason) push(`Unhandled rejection: ${reason}`)
   })
 }
@@ -166,10 +169,13 @@ export default function FeedbackWidget() {
       if (!file.type.startsWith('image/')) continue
       try {
         const raw = await readFileAsDataUrl(file)
-        const compressed = file.size < 400 * 1024 && file.type === 'image/jpeg'
-          ? raw
-          : await compressImage(raw)
-        next.push({ key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: file.name, dataUrl: compressed })
+        const compressed =
+          file.size < 400 * 1024 && file.type === 'image/jpeg' ? raw : await compressImage(raw)
+        next.push({
+          key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: file.name,
+          dataUrl: compressed,
+        })
       } catch {
         notify(`图片「${file.name}」读取失败，已跳过`, 'error')
       }
@@ -189,7 +195,10 @@ export default function FeedbackWidget() {
       theme,
       user_agent: nav.userAgent,
       language: nav.language,
-      platform: (nav as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || nav.platform || '',
+      platform:
+        (nav as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+        nav.platform ||
+        '',
       screen: `${window.screen?.width ?? 0}x${window.screen?.height ?? 0}`,
       viewport: `${window.innerWidth}x${window.innerHeight}`,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
@@ -221,7 +230,10 @@ export default function FeedbackWidget() {
         form.append('images[]', dataUrlToBlob(s.dataUrl), `upload-${i + 1}.jpg`)
       })
 
-      const res = await api<{ id: number; message: string }>('/feedback', { method: 'POST', body: form })
+      const res = await api<{ id: number; message: string }>('/feedback', {
+        method: 'POST',
+        body: form,
+      })
       setDoneId(res.id)
       notify('反馈已提交，感谢你的反馈！', 'success')
     } catch (err) {
@@ -234,7 +246,12 @@ export default function FeedbackWidget() {
   return (
     <div className="feedback-widget-root">
       {!open && (
-        <button type="button" className="feedback-fab" onClick={openModal} title="提交功能建议或 Bug 反馈">
+        <button
+          type="button"
+          className="feedback-fab"
+          onClick={openModal}
+          title="提交功能建议或 Bug 反馈"
+        >
           <Icon name="message" size={17} />
           <span>建议 / Bug 反馈</span>
         </button>
@@ -248,16 +265,38 @@ export default function FeedbackWidget() {
         footer={
           doneId ? (
             <>
-              <button type="button" className="btn btn-ghost" onClick={() => { setDoneId(null); setDescription(''); setShots([]); setAutoShot(null) }}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setDoneId(null)
+                  setDescription('')
+                  setShots([])
+                  setAutoShot(null)
+                }}
+              >
                 再提一条
               </button>
-              <button type="button" className="btn btn-primary" onClick={closeModal}>完成</button>
+              <button type="button" className="btn btn-primary" onClick={closeModal}>
+                完成
+              </button>
             </>
           ) : (
             <>
               <span className="feedback-foot-hint">将自动附带当前页面信息与截图</span>
-              <button type="button" className="btn btn-primary" onClick={submit} disabled={submitting}>
-                {submitting ? '提交中…' : (<><Icon name="send" size={15} /> 提交反馈</>)}
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={submit}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  '提交中…'
+                ) : (
+                  <>
+                    <Icon name="send" size={15} /> 提交反馈
+                  </>
+                )}
               </button>
             </>
           )
@@ -265,19 +304,31 @@ export default function FeedbackWidget() {
       >
         {doneId ? (
           <div className="feedback-done">
-            <div className="feedback-done-icon"><Icon name="check" size={26} /></div>
+            <div className="feedback-done-icon">
+              <Icon name="check" size={26} />
+            </div>
             <h4>感谢你的反馈！</h4>
-            <p>反馈单号 <b className="num">#{doneId}</b> 已记录到后台，我们会尽快查看与处理。</p>
+            <p>
+              反馈单号 <b className="num">#{doneId}</b> 已记录到后台，我们会尽快查看与处理。
+            </p>
           </div>
         ) : (
           <>
             <div className="field">
               <div className="field-label">反馈类型</div>
               <div className="seg">
-                <button type="button" className={`seg-item ${type === 'suggestion' ? 'active jade' : ''}`} onClick={() => setType('suggestion')}>
+                <button
+                  type="button"
+                  className={`seg-item ${type === 'suggestion' ? 'active jade' : ''}`}
+                  onClick={() => setType('suggestion')}
+                >
                   <Icon name="lightbulb" size={14} /> 功能建议
                 </button>
-                <button type="button" className={`seg-item ${type === 'bug' ? 'active rose' : ''}`} onClick={() => setType('bug')}>
+                <button
+                  type="button"
+                  className={`seg-item ${type === 'bug' ? 'active rose' : ''}`}
+                  onClick={() => setType('bug')}
+                >
                   <Icon name="alert" size={14} /> Bug 反馈
                 </button>
               </div>
@@ -295,17 +346,24 @@ export default function FeedbackWidget() {
                 maxLength={3000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder={type === 'bug'
-                  ? '例如：在模拟考试交卷后点击「查看报告」，页面显示 404。期望能正常打开报告。'
-                  : '例如：希望在错题本支持按章节筛选，方便集中攻克薄弱章节。'}
+                placeholder={
+                  type === 'bug'
+                    ? '例如：在模拟考试交卷后点击「查看报告」，页面显示 404。期望能正常打开报告。'
+                    : '例如：希望在错题本支持按章节筛选，方便集中攻克薄弱章节。'
+                }
               />
             </div>
 
             <div className="field">
-              <div className="field-label">现场截图（自动截图 1 张 + 手动上传，最多 {MAX_IMAGES} 张）</div>
+              <div className="field-label">
+                现场截图（自动截图 1 张 + 手动上传，最多 {MAX_IMAGES} 张）
+              </div>
               <div className="feedback-shots">
                 {shotLoading && (
-                  <div className="feedback-shot-card is-loading"><Spinner size={20} /><small>自动截图中…</small></div>
+                  <div className="feedback-shot-card is-loading">
+                    <Spinner size={20} />
+                    <small>自动截图中…</small>
+                  </div>
                 )}
                 {!shotLoading && autoShot && (
                   <div className="feedback-shot-card">
@@ -315,27 +373,49 @@ export default function FeedbackWidget() {
                     <div className="feedback-shot-meta">
                       <span>自动截图</span>
                       <div className="feedback-shot-ops">
-                        <button type="button" onClick={() => void runAutoCapture()} title="重新截取当前页面">重拍</button>
-                        <button type="button" onClick={() => setAutoShot(null)} title="移除">删除</button>
+                        <button
+                          type="button"
+                          onClick={() => void runAutoCapture()}
+                          title="重新截取当前页面"
+                        >
+                          重拍
+                        </button>
+                        <button type="button" onClick={() => setAutoShot(null)} title="移除">
+                          删除
+                        </button>
                       </div>
                     </div>
                   </div>
                 )}
                 {!shotLoading && !autoShot && (
-                  <button type="button" className="feedback-shot-add is-auto" onClick={() => void runAutoCapture()}>
+                  <button
+                    type="button"
+                    className="feedback-shot-add is-auto"
+                    onClick={() => void runAutoCapture()}
+                  >
                     <Icon name="camera" size={18} />
                     <span>补拍当前页</span>
                   </button>
                 )}
                 {shots.map((s, idx) => (
                   <div key={s.key} className="feedback-shot-card">
-                    <a href={s.dataUrl} target="_blank" rel="noreferrer" title={`查看大图：${s.name}`}>
+                    <a
+                      href={s.dataUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`查看大图：${s.name}`}
+                    >
                       <img src={s.dataUrl} alt={s.name} />
                     </a>
                     <div className="feedback-shot-meta">
                       <span>截图 {autoShot ? idx + 2 : idx + 1}</span>
                       <div className="feedback-shot-ops">
-                        <button type="button" onClick={() => setShots((prev) => prev.filter((it) => it.key !== s.key))}>删除</button>
+                        <button
+                          type="button"
+                          onClick={() => setShots((prev) => prev.filter((it) => it.key !== s.key))}
+                        >
+                          删除
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -350,12 +430,21 @@ export default function FeedbackWidget() {
                   <Icon name="plus" size={18} />
                   <span>上传截图</span>
                 </button>
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={onPickFiles} />
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  hidden
+                  onChange={onPickFiles}
+                />
               </div>
             </div>
 
             <div className="field">
-              <label htmlFor="feedback-contact" className="field-label">联系方式（选填，方便进一步确认问题）</label>
+              <label htmlFor="feedback-contact" className="field-label">
+                联系方式（选填，方便进一步确认问题）
+              </label>
               <input
                 id="feedback-contact"
                 className="input"
@@ -368,10 +457,17 @@ export default function FeedbackWidget() {
 
             <div className="feedback-context-preview">
               <Icon name="info" size={14} />
-              <span>已自动收集：当前页面 {typeof window !== 'undefined' ? window.location.pathname : ''}、浏览器与视口信息、当前考试、最近报错记录（不含密码等敏感信息）。</span>
+              <span>
+                已自动收集：当前页面 {typeof window !== 'undefined' ? window.location.pathname : ''}
+                、浏览器与视口信息、当前考试、最近报错记录（不含密码等敏感信息）。
+              </span>
             </div>
 
-            {error && <div className="feedback-error"><Icon name="alert" size={14} /> {error}</div>}
+            {error && (
+              <div className="feedback-error">
+                <Icon name="alert" size={14} /> {error}
+              </div>
+            )}
           </>
         )}
       </Modal>

@@ -3,6 +3,7 @@
 namespace App\Services\Ai;
 
 use App\Models\Setting;
+use App\Support\AiUsage;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -73,11 +74,13 @@ class AiClient
                     'stream' => false,
                 ]);
         } catch (Throwable $e) {
+            AiUsage::record(false);
             $host = parse_url($url, PHP_URL_HOST) ?: $url;
             throw new AiException('ai_network', "无法连接 AI 服务（{$host}），请检查 Base URL、网络或代理后重试。");
         }
 
         if ($response->failed()) {
+            AiUsage::record(false);
             $status = $response->status();
             $detail = $response->json('error.message') ?? $response->json('message') ?? '';
             $detail = is_string($detail) ? mb_substr($detail, 0, 160) : '';
@@ -95,8 +98,11 @@ class AiClient
 
         $content = $response->json('choices.0.message.content');
         if (! is_string($content) || trim($content) === '') {
+            AiUsage::record(false);
             throw new AiException('ai_empty', 'AI 返回了空内容，请重试或更换模型。');
         }
+
+        AiUsage::record(true);
 
         return $content;
     }

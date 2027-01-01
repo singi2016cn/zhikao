@@ -67,6 +67,11 @@ jobs:
       - name: Composer validate
         run: composer validate --no-check-publish --strict
 
+      # 依赖安全审计：先以告警方式运行（不阻塞部署），稳定后再改为强制拦截
+      - name: Composer audit (advisory)
+        run: composer audit --no-dev --no-interaction
+        continue-on-error: true
+
       - name: Laravel Pint code style check
         run: ./vendor/bin/pint --test
 
@@ -102,6 +107,17 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci --no-audit --no-fund
+
+      # 依赖安全审计：先以告警方式运行（不阻塞部署），稳定后再改为强制拦截
+      - name: npm audit (advisory)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Prettier format check
+        run: npm run format:check
 
       - name: TypeScript typecheck
         run: npm run typecheck

@@ -12,9 +12,21 @@ import { Spinner } from '../components/ui'
 import type { AuthResponse } from '../types'
 
 const BENEFITS = [
-  { icon: 'archive', title: '做题历史长期保存', desc: '每一次作答、成绩与用时都留档，不会随浏览器清理而丢失' },
-  { icon: 'target', title: '针对薄弱点动态组卷', desc: '系统按你的掌握程度和错题，持续生成只属于你的练习卷' },
-  { icon: 'notebook', title: '错题本与复习排期', desc: '错题自动归档，间隔重复提醒你何时该复习哪个知识点' },
+  {
+    icon: 'archive',
+    title: '做题历史长期保存',
+    desc: '每一次作答、成绩与用时都留档，不会随浏览器清理而丢失',
+  },
+  {
+    icon: 'target',
+    title: '针对薄弱点动态组卷',
+    desc: '系统按你的掌握程度和错题，持续生成只属于你的练习卷',
+  },
+  {
+    icon: 'notebook',
+    title: '错题本与复习排期',
+    desc: '错题自动归档，间隔重复提醒你何时该复习哪个知识点',
+  },
   { icon: 'devices', title: '换设备接着学', desc: '登录同一账号，手机和电脑上的进度保持一致' },
 ]
 
@@ -71,15 +83,34 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
     try {
       const body = isLogin
         ? { email: mail, password, guest_id: getGuestId() }
-        : { name: name.trim() || undefined, email: mail, password, password_confirmation: confirm, guest_id: getGuestId() }
-      const res = await api<AuthResponse>(isLogin ? '/auth/login' : '/auth/register', { method: 'POST', body })
+        : {
+            name: name.trim() || undefined,
+            email: mail,
+            password,
+            password_confirmation: confirm,
+            guest_id: getGuestId(),
+          }
+      const res = await api<AuthResponse>(isLogin ? '/auth/login' : '/auth/register', {
+        method: 'POST',
+        body,
+      })
       setAuth(res.token, res.user)
       qc.clear()
       const merged = res.merged?.attempts ?? 0
       if (isLogin) {
-        notify(merged > 0 ? `欢迎回来，已把本浏览器的 ${merged} 份作答记录合并到账号` : `欢迎回来，${res.user.name}`, 'success')
+        notify(
+          merged > 0
+            ? `欢迎回来，已把本浏览器的 ${merged} 份作答记录合并到账号`
+            : `欢迎回来，${res.user.name}`,
+          'success',
+        )
       } else {
-        notify(merged > 0 ? `注册成功，已把本浏览器的 ${merged} 份作答记录合并到账号` : '注册成功，开始你的备考吧', 'success')
+        notify(
+          merged > 0
+            ? `注册成功，已把本浏览器的 ${merged} 份作答记录合并到账号`
+            : '注册成功，开始你的备考吧',
+          'success',
+        )
       }
       router.replace(next)
     } catch (err) {
@@ -102,7 +133,12 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
           <Link href="/" className="landing-nav-link">
             <Icon name="arrowLeft" size={14} /> 返回首页
           </Link>
-          <button className="icon-btn" onClick={toggleTheme} aria-label="切换主题" title="切换浅色 / 深色">
+          <button
+            className="icon-btn"
+            onClick={toggleTheme}
+            aria-label="切换主题"
+            title="切换浅色 / 深色"
+          >
             <Icon name="sun" size={17} className="theme-sun" />
             <Icon name="moon" size={17} className="theme-moon" />
           </button>
@@ -156,7 +192,8 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
             <div className="auth-merge-note">
               <Icon name="sparkles" size={15} />
               <span>
-                检测到本浏览器有 <b>{guestAttempts}</b> 份作答记录{guestMistakes > 0 ? `、${guestMistakes} 道待攻克错题` : ''}，
+                检测到本浏览器有 <b>{guestAttempts}</b> 份作答记录
+                {guestMistakes > 0 ? `、${guestMistakes} 道待攻克错题` : ''}，
                 {isLogin ? '登录' : '注册'}后将自动合并到你的账号。
               </span>
             </div>
@@ -221,8 +258,16 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
               </p>
             )}
 
-            <button type="submit" className="btn btn-primary btn-lg btn-block auth-submit" disabled={busy}>
-              {busy ? <Spinner size={16} /> : <Icon name={isLogin ? 'arrowRight' : 'check'} size={16} />}
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg btn-block auth-submit"
+              disabled={busy}
+            >
+              {busy ? (
+                <Spinner size={16} />
+              ) : (
+                <Icon name={isLogin ? 'arrowRight' : 'check'} size={16} />
+              )}
               {busy ? (isLogin ? '正在登录…' : '正在注册…') : isLogin ? '登录' : '注册并开始学习'}
             </button>
           </form>
@@ -230,7 +275,11 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
           <div className="auth-switch">
             {isLogin ? (
               <>
-                第一次来？<Link href={`/register${nextQuery}`} className="link">创建一个账号</Link>，或先以游客身份试用。
+                第一次来？
+                <Link href={`/register${nextQuery}`} className="link">
+                  创建一个账号
+                </Link>
+                ，或先以游客身份试用。
               </>
             ) : (
               <>注册后可在任意设备登录同一账号，接着你的学习进度。</>
@@ -243,11 +292,12 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
             </Link>
             <span>记录只保存在本浏览器</span>
           </div>
-
         </section>
       </main>
 
-      <footer className="auth-foot">考试、题库与 AI 模型由管理后台统一维护，题目按你的掌握程度动态生成。</footer>
+      <footer className="auth-foot">
+        考试、题库与 AI 模型由管理后台统一维护，题目按你的掌握程度动态生成。
+      </footer>
     </div>
   )
 }
