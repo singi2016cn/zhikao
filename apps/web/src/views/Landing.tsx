@@ -468,7 +468,7 @@ export default function Landing() {
                                 <DirectoryCard
                                   key={item.id}
                                   item={item}
-                                  onOpen={() => (item.exams.length === 1 && relatedExamsFor(item, directory).length === 0 ? enterExam(item.exam!) : setDetail(item))}
+                                  onOpen={() => setDetail(item)}
                                 />
                               ))}
                             </div>
@@ -611,7 +611,7 @@ function DirectoryCard({ item, onOpen }: { item: DirectoryItem; onOpen: () => vo
       type="button"
       className={`dir-item${exam ? ' is-online' : ''}${multi ? ' is-multi' : ''}`}
       onClick={onOpen}
-      title={multi ? `已上线 ${item.exams.length} 个方向（${item.exams.map((e) => e.short_name || e.name).join('、')}），点击选择` : exam ? `已上线：${exam.name}，点击开始学习或查看相关会计证书` : '查看该职业资格说明'}
+      title={multi ? `已上线 ${item.exams.length} 个方向（${item.exams.map((e) => e.short_name || e.name).join('、')}），点击查看介绍与订阅提醒` : '点击查看考试介绍、最近一场考试与报名提醒订阅'}
     >
       <span className="dir-item-top">
         <span className="dir-item-top-left">
