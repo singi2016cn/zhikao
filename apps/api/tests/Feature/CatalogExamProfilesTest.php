@@ -112,7 +112,8 @@ class CatalogExamProfilesTest extends \Tests\TestCase
 
             // 大纲与知识点
             $chapters = $exam->chapters()->with('kps')->orderBy('position')->get();
-            $this->assertCount(6, $chapters, "{$file}: 应为 6 章大纲");
+            $expectedChapterCount = $exam->name === '初级会计专业技术资格' ? 19 : 6;
+            $this->assertCount($expectedChapterCount, $chapters, "{$file}: 应为 {$expectedChapterCount} 章大纲");
             foreach ($chapters as $chapter) {
                 $this->assertNotEmpty($chapter->name);
                 $this->assertNotEmpty($chapter->description);

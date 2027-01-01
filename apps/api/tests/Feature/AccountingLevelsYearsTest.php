@@ -46,6 +46,72 @@ class AccountingLevelsYearsTest extends \Tests\TestCase
         $this->assertSame($items->firstWhere('name', '注册会计师')['id'], $cpa->directory_item_id, '注册会计师属于独立目录项');
     }
 
+    public function test_junior_accounting_uses_actual_nineteen_chapters_from_official_syllabus(): void
+    {
+        $exam = Exam::where('name', '初级会计专业技术资格')->first();
+        $this->assertNotNull($exam);
+
+        $chapters = $exam->chapters()->with('kps')->orderBy('position')->get();
+        $this->assertCount(19, $chapters, '初级会计应按实际教材拆分为 19 章');
+
+        $practice = $chapters->filter(fn ($c) => str_starts_with($c->name, '初级会计实务 · '))->values();
+        $law = $chapters->filter(fn ($c) => str_starts_with($c->name, '经济法基础 · '))->values();
+        $this->assertCount(11, $practice, '《初级会计实务》应为 11 章');
+        $this->assertCount(8, $law, '《经济法基础》应为 8 章');
+
+        $this->assertSame([
+            '初级会计实务 · 第1章 总论',
+            '初级会计实务 · 第2章 会计基础',
+            '初级会计实务 · 第3章 资产',
+            '初级会计实务 · 第4章 负债',
+            '初级会计实务 · 第5章 所有者权益',
+            '初级会计实务 · 第6章 收入',
+            '初级会计实务 · 第7章 费用',
+            '初级会计实务 · 第8章 利润',
+            '初级会计实务 · 第9章 财务报告',
+            '初级会计实务 · 第10章 产品成本核算',
+            '初级会计实务 · 第11章 政府会计基础',
+        ], $practice->pluck('name')->all());
+
+        $this->assertSame([
+            '经济法基础 · 第1章 总论',
+            '经济法基础 · 第2章 会计法律制度',
+            '经济法基础 · 第3章 支付结算法律制度',
+            '经济法基础 · 第4章 税法概述及货物和劳务税法律制度',
+            '经济法基础 · 第5章 所得税法律制度',
+            '经济法基础 · 第6章 财产和行为税法律制度',
+            '经济法基础 · 第7章 税收征管法律制度',
+            '经济法基础 · 第8章 劳动合同与社会保险法律制度',
+        ], $law->pluck('name')->all());
+
+        // 每章都有知识点与题目，每个知识点都有配套题目
+        $questions = Question::where('exam_id', $exam->id)->with('knowledgePoints')->get();
+        $this->assertSame(161, $questions->count());
+        $perKp = [];
+        foreach ($questions as $q) {
+            $this->assertNotEmpty($q->knowledgePoints, "题目 {$q->id} 未关联知识点");
+            foreach ($q->knowledgePoints as $kp) {
+                $perKp[$kp->id] = ($perKp[$kp->id] ?? 0) + 1;
+            }
+        }
+        $this->assertSame(61, \App\Models\KnowledgePoint::where('exam_id', $exam->id)->count());
+        foreach ($chapters as $chapter) {
+            $this->assertNotEmpty($chapter->kps, "章节「{$chapter->name}」缺少知识点");
+            foreach ($chapter->kps as $kp) {
+                $this->assertGreaterThan(0, $perKp[$kp->id] ?? 0, "知识点「{$kp->name}」没有题目");
+            }
+            $this->assertGreaterThan(0, Question::where('exam_id', $exam->id)->where('chapter_id', $chapter->id)->count(), "章节「{$chapter->name}」没有题目");
+        }
+
+        // 三个年份版本的章节说明与知识点讲义均覆盖新 19 章 / 61 个知识点
+        $editions = collect($exam->syllabus_editions);
+        $this->assertSame([2027, 2026, 2025], $editions->pluck('year')->all());
+        foreach ($editions as $edition) {
+            $this->assertCount(19, $edition['chapter_notes'] ?? [], "{$edition['year']} 版章节说明应覆盖 19 章");
+            $this->assertCount(61, $edition['kp_notes'] ?? [], "{$edition['year']} 版讲义应覆盖 61 个知识点");
+        }
+    }
+
     public function test_accounting_official_papers_cover_three_years_and_can_be_filtered_by_year(): void
     {
         $y = (int) date('Y');

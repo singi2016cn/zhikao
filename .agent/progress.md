@@ -171,3 +171,14 @@
   - `globals.css` 末尾新增 `.dir-intro* / .dir-exam-next* / .dir-sub-*` 样式（全部用主题变量，≤720px 单列）。
 - 验证：新增 `tests/Feature/SubscriptionApiTest.php`（5 tests）；全量 `php artisan test` → **42 passed（47,076 assertions）**；`npm run typecheck:web` 与 `npm run build:web` 通过。
 - 说明：当前订阅仅落库并在后台可查看，尚未接入实际邮件发送（后续可加队列任务按 `schedule.registration` 时间发送报名提醒）。
+
+## 2027-01-01 · 初级会计按 2027 官方大纲与教材实际章节重写为 19 章
+
+- 背景：初级会计原为 6 章整合结构（会计概述与会计基础 / 资产 / 负债与所有者权益 / 收入费用利润 / 财务报表与成本核算 / 经济法基础），与财政部 2027 年官方大纲及《初级会计实务》《经济法基础》教材实际章节（11 章 + 8 章 = 19 章）不一致。
+- 实现（`JuniorAccounting2027Seeder` 重写，幂等非破坏）：
+  - 新章节结构（19 章）：《初级会计实务》第 1～11 章（总论、会计基础、资产、负债、所有者权益、收入、费用、利润、财务报告、产品成本核算、政府会计基础）；《经济法基础》第 1～8 章（总论、会计法律制度、支付结算法律制度、税法概述及货物和劳务税法律制度、所得税法律制度、财产和行为税法律制度、税收征管法律制度、劳动合同与社会保险法律制度），章节名以「初级会计实务 · 第X章 …」「经济法基础 · 第X章 …」区分科目。
+  - 知识点重构为 61 个（实务 42 + 经济法 19），每个知识点均有配套题目；原 36 个知识点与 157 道题通过「旧知识点 + 题干关键词」规则迁移（保留原题、年份与作答记录，跨节题目可关联多个新知识点），并新增 4 道 2027 新题（会计职业道德、政府会计准则体系、营业成本、税金及附加），题库共 161 题。
+  - 三个年份版本（2027/2026/2025）的 `chapter_notes`（19 章）与 `kp_notes`（61 个知识点）统一按新结构重写；`exam.description` 更新为 19 章说明；6 张官方展示卷原位重抽（标题不变）。
+  - 保留旧 6 章结构识别逻辑：首次在旧库 / 新库执行时先补齐历史 2027 数据再迁移；重复执行不会重复建章或重复加题。
+- 验证：`php artisan migrate:fresh --seed` 成功；`php artisan db:seed --class=JuniorAccounting2027Seeder --force` 重复执行幂等（第二次新增 0 题）；新增 `AccountingLevelsYearsTest::test_junior_accounting_uses_actual_nineteen_chapters_from_official_syllabus`，`CatalogExamProfilesTest` 对初级按 19 章校验；全量 `php artisan test` → **43 passed（47,550 assertions）**。
+- 全库规模：**75 场考试 / 480 章 / 1518 知识点 / 3299 题 / 169 张试卷**（初级会计 19 章 / 61 KP / 161 题）。
