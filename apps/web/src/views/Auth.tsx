@@ -12,10 +12,10 @@ import { Spinner } from '../components/ui'
 import type { AuthResponse } from '../types'
 
 const BENEFITS = [
-  { icon: 'clock', title: '做题历史长期保存', desc: '每一次作答、成绩与用时都留档，不会随浏览器清理而丢失' },
+  { icon: 'archive', title: '做题历史长期保存', desc: '每一次作答、成绩与用时都留档，不会随浏览器清理而丢失' },
   { icon: 'target', title: '针对薄弱点动态组卷', desc: '系统按你的掌握程度和错题，持续生成只属于你的练习卷' },
-  { icon: 'review', title: '错题本与复习排期', desc: '错题自动归档，间隔重复提醒你何时该复习哪个知识点' },
-  { icon: 'layers', title: '换设备接着学', desc: '登录同一账号，手机和电脑上的进度保持一致' },
+  { icon: 'notebook', title: '错题本与复习排期', desc: '错题自动归档，间隔重复提醒你何时该复习哪个知识点' },
+  { icon: 'devices', title: '换设备接着学', desc: '登录同一账号，手机和电脑上的进度保持一致' },
 ]
 
 function safeNext(raw: string | null): string {
