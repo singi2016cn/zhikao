@@ -78,6 +78,19 @@ class CatalogSyllabusYearsTest extends \Tests\TestCase
         '工程咨询（投资）专业技术人员职业资格' => 9,
     ];
 
+    private const BATCH6_CHAPTER_COUNTS = [
+        '矿业权评估师' => 9,
+        '不动产登记代理专业人员职业资格' => 8,
+        '水利工程质量检测员资格' => 8,
+        '公路水运工程试验检测专业技术人员职业资格' => 9,
+        '设备监理师' => 8,
+        '认证人员职业资格' => 8,
+        '精算师' => 8,
+        '机动车检测维修专业技术人员职业资格' => 8,
+        '文物保护工程从业资格' => 8,
+        '养老服务师' => 8,
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -133,7 +146,7 @@ class CatalogSyllabusYearsTest extends \Tests\TestCase
 
     public function test_batch1_exams_follow_actual_syllabus_chapter_structure(): void
     {
-        foreach (self::BATCH1_CHAPTER_COUNTS + self::BATCH2_CHAPTER_COUNTS + self::BATCH3_CHAPTER_COUNTS + self::BATCH4_CHAPTER_COUNTS + self::BATCH5_CHAPTER_COUNTS as $name => $expectedCount) {
+        foreach (self::BATCH1_CHAPTER_COUNTS + self::BATCH2_CHAPTER_COUNTS + self::BATCH3_CHAPTER_COUNTS + self::BATCH4_CHAPTER_COUNTS + self::BATCH5_CHAPTER_COUNTS + self::BATCH6_CHAPTER_COUNTS as $name => $expectedCount) {
             $exam = Exam::where('name', $name)->first();
             $this->assertNotNull($exam, "{$name} 未上线");
 
