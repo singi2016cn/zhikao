@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Exam;
+use App\Models\KnowledgePoint;
 use App\Models\Paper;
 use App\Models\Question;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -18,7 +19,7 @@ class CatalogSyllabusYearsTest extends \Tests\TestCase
 
     private const BATCH1_CHAPTER_COUNTS = [
         '教师资格考试' => 11,
-        '法律职业资格考试' => 8,
+        '法律职业资格考试' => 15,
         '建造师' => 12,
         '护士执业资格考试' => 9,
         '执业医师资格考试' => 10,
@@ -196,5 +197,32 @@ class CatalogSyllabusYearsTest extends \Tests\TestCase
 
         $builder = Exam::where('name', '建造师')->firstOrFail();
         $this->assertContains('市政公用工程施工技术', $builder->chapters()->pluck('name')->all());
+    }
+
+    public function test_legal_exam_has_no_duplicate_questions_and_complete_knowledge_points(): void
+    {
+        $exam = Exam::where('name', '法律职业资格考试')->firstOrFail();
+        $this->assertSame(15, $exam->chapters()->count(), '法考应按客观题 15 个科目设置章节');
+        $this->assertSame(57, KnowledgePoint::where('exam_id', $exam->id)->count(), '法考知识点应扩充至 57 个');
+
+        $stems = Question::where('exam_id', $exam->id)->pluck('stem');
+        $this->assertSame($stems->count(), $stems->unique()->count(), '法考题目不得出现重复题干（含跨年份）');
+
+        foreach ([2027, 2026] as $year) {
+            $pool = Question::where('exam_id', $exam->id)->where('year', $year)->get();
+            $this->assertGreaterThanOrEqual(70, $pool->count(), "法考 {$year} 题池题量不足");
+            $byType = $pool->countBy('type');
+            $this->assertGreaterThanOrEqual(22, $byType['single'] ?? 0, "法考 {$year} 单选题不足");
+            $this->assertGreaterThanOrEqual(4, $byType['multiple'] ?? 0, "法考 {$year} 多选题不足");
+            $this->assertGreaterThanOrEqual(4, $byType['judge'] ?? 0, "法考 {$year} 判断题不足");
+        }
+
+        foreach (KnowledgePoint::where('exam_id', $exam->id)->get() as $kp) {
+            $this->assertGreaterThan(
+                0,
+                Question::where('exam_id', $exam->id)->whereHas('knowledgePoints', fn ($q) => $q->where('knowledge_points.id', $kp->id))->count(),
+                "法考知识点「{$kp->name}」缺少配套题目"
+            );
+        }
     }
 }

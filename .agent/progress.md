@@ -314,3 +314,14 @@
   - 高级会计 11 章（对应 2027 正式大纲 11 部分：战略与财务战略 / 全面预算管理 / 风险管理与内控 / 投资融资集团资金并购重组 / 成本管理 / 企业并购 / 绩效评价 / 财务共享与业财融合 / 金融工具 / 企业合并与合并报表 / 行政事业单位财务与会计财务相关问题）
 - 测试：`CatalogSyllabusYearsTest` 覆盖全部 73 场重写考试；`Accounting2027UpgradeTest` 更新为中级 19 章 / 高级 11 章 / CPA 28 章并校验高级新章节名；全量 `php artisan test` → **45 passed（85,604 assertions）**。
 - 全库规模：**75 场考试 / 706 章 / 1518 知识点 / 6113 题 / 305 张试卷（公开 showcase 300 张）**，全部考试均不再使用 6 章整合结构，章节重写全部收尾。
+
+## 2027-01-01 · 法考章节与题库修复（去重 + 扩充知识点）
+
+- 问题：法考仅 8 章 23 个知识点；题库 2026 题池由 2027 克隆而来，39 道题题干跨年份完全重复（每年仅 39 道原题）。
+- 新增 `LegalExamUpgradeSeeder`（数据 `database/seeders/data/legal_exam_2027.php`，注册在 `Accounting2027UpgradeSeeder` 之后、`CatalogSyllabusYearsSeeder` 之前）：
+  - 按法考客观题 15 个科目重写章节：习近平法治思想、法理学、宪法、中国法律史、刑法、民法、刑事诉讼法、民事诉讼法、行政法与行政诉讼法、商法、经济法、国际法、国际私法、国际经济法、司法制度和法律职业道德。
+  - 知识点由 23 个扩充至 57 个（新增 34 个，全部有配套题目）；原 23 个知识点与题目按 `existing_kp_map` 归位。
+  - 2027 题池 79 题（62 单选 / 10 多选 / 7 判断，保留原 39 题并新增 40 题）；2026 题池整体替换为 74 道全新题（57 单选 / 8 多选 / 9 判断），共 153 题且题干全库无重复；判断题统一为 A 正确 / B 错误格式。
+  - `CatalogSyllabusYearsSeeder` 随后刷新法考 2027/2026 版本说明、教材讲义与 4 张纯年份展示卷（2027/2026 × 诊断 20 题 / 标准 30 题）。
+- 测试：新增 `CatalogSyllabusYearsTest::test_legal_exam_has_no_duplicate_questions_and_complete_knowledge_points`；`CatalogExamProfilesTest` 与 `CatalogSyllabusYearsTest` 法考章节数改为 15；全量 `php artisan test` → **46 passed（86,740 assertions）**。
+- 全库规模：**75 场考试 / 713 章 / 1552 知识点 / 6188 题 / 300 张公开年份展示卷**。
