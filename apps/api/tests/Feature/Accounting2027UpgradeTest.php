@@ -51,7 +51,8 @@ class Accounting2027UpgradeTest extends \Tests\TestCase
             $this->assertStringContainsString($expect['change_keyword'], implode(' ', $detail['syllabus_edition']['changes']), "{$name} 变化要点应包含最新大纲调整");
 
             $chapters = $detail['chapters'];
-            $this->assertCount(6, $chapters, "{$name} 应保持 6 章");
+            $expectedChapters = ['中级会计专业技术资格' => 19, '高级会计专业技术资格' => 11, '注册会计师' => 28][$name];
+            $this->assertCount($expectedChapters, $chapters, "{$name} 应按实际大纲拆分为 {$expectedChapters} 章");
 
             $kps = collect($chapters)->flatMap(fn ($c) => $c['kps']);
             $this->assertGreaterThanOrEqual($expect['kp_min'], $kps->count(), "{$name} 升级后知识点数量不足");
@@ -90,9 +91,10 @@ class Accounting2027UpgradeTest extends \Tests\TestCase
         $detail = $this->getJson("/api/exams/{$exam->id}")->assertOk()->json('exam');
 
         $chapterNames = collect($detail['chapters'])->pluck('name')->all();
-        $this->assertContains('第2章 全面预算、成本管理与绩效评价', $chapterNames);
-        $this->assertContains('第3章 企业投资融资、集团资金管理与并购重组', $chapterNames);
-        $this->assertContains('第6章 金融工具、行政事业单位财务与会计财务相关问题', $chapterNames);
+        $this->assertContains('第2章 企业全面预算管理', $chapterNames);
+        $this->assertContains('第4章 企业投资融资、集团资金管理与并购重组', $chapterNames);
+        $this->assertContains('第9章 金融工具', $chapterNames);
+        $this->assertContains('第11章 行政事业单位财务与会计财务相关问题', $chapterNames);
 
         $kps = collect($detail['chapters'])->flatMap(fn ($c) => $c['kps'])->keyBy('name');
         foreach ([

@@ -49,7 +49,7 @@ class CatalogSyllabusYearsSeeder extends Seeder
             $exams = Exam::orderBy('id')->get();
             foreach ($exams as $exam) {
                 if (in_array($exam->name, self::ACCOUNTING_EXAMS, true)) {
-                    $this->handleAccountingExam($exam);
+                    $this->handleAccountingExam($exam, $syllabus[$exam->name] ?? null);
                 } else {
                     $this->handleCatalogExam($exam, $syllabus[$exam->name] ?? null);
                     $this->ensureYearEditions($exam, $syllabus[$exam->name] ?? null);
@@ -66,13 +66,19 @@ class CatalogSyllabusYearsSeeder extends Seeder
         app(OwnerContext::class)->reset();
     }
 
-    /** 非会计考试：第一批按实际大纲重写章节与知识点归位 */
+    /** 非会计考试：按实际大纲重写章节与知识点归位 */
     private function handleCatalogExam(Exam $exam, ?array $spec): void
     {
         if (! $spec) {
             return;
         }
 
+        $this->restructureChapters($exam, $spec);
+    }
+
+    /** 按实际大纲重建章节并把知识点、题目归位（幂等） */
+    private function restructureChapters(Exam $exam, array $spec): void
+    {
         $existing = $exam->chapters()->get()->keyBy('name');
         $chapterModels = [];
         $pos = 0;
@@ -201,9 +207,14 @@ class CatalogSyllabusYearsSeeder extends Seeder
         }
     }
 
-    /** 会计四场考试：删除 2025 历史版本与题目、补足 2026 题池 */
-    private function handleAccountingExam(Exam $exam): void
+    /** 会计四场考试：删除 2025 历史版本与题目、按实际大纲重写章节、补足 2026 题池 */
+    private function handleAccountingExam(Exam $exam, ?array $spec = null): void
     {
+        if ($spec) {
+            $this->restructureChapters($exam, $spec);
+            $this->refreshEditionNotes($exam);
+        }
+
         $editions = collect($exam->syllabus_editions ?? [])
             ->filter(fn ($e) => in_array((int) ($e['year'] ?? 0), self::YEARS, true))
             ->sortByDesc('year')
@@ -233,6 +244,42 @@ class CatalogSyllabusYearsSeeder extends Seeder
         foreach (self::YEARS as $year) {
             $this->ensurePoolMinimum($exam, $year);
         }
+    }
+
+    /** 章节重写后刷新各年份版本的章节说明与知识点讲义（保留版本标题、说明与变化要点） */
+    private function refreshEditionNotes(Exam $exam): void
+    {
+        $chapters = $exam->chapters()->with('kps')->orderBy('position')->get();
+        $notes = [];
+        foreach (self::YEARS as $year) {
+            $chapterNotes = [];
+            foreach ($chapters as $chapter) {
+                $desc = $chapter->description ?: $chapter->name;
+                $chapterNotes[$chapter->name] = "【{$year} 版大纲】{$desc}";
+            }
+            $kpNotes = [];
+            foreach ($chapters->flatMap(fn ($c) => $c->kps) as $kp) {
+                $kpNotes[$kp->name] = $year === 2027
+                    ? "【2027 版教材讲义】{$kp->summary}"
+                    : "【2026 版教材讲义】{$kp->summary}（2026 版教材口径）";
+            }
+            $notes[$year] = ['chapter_notes' => $chapterNotes, 'kp_notes' => $kpNotes];
+        }
+
+        $editions = collect($exam->syllabus_editions ?? [])
+            ->map(function ($edition) use ($notes) {
+                $year = (int) ($edition['year'] ?? 0);
+                if (isset($notes[$year])) {
+                    $edition['chapter_notes'] = $notes[$year]['chapter_notes'];
+                    $edition['kp_notes'] = $notes[$year]['kp_notes'];
+                }
+
+                return $edition;
+            })
+            ->values()
+            ->all();
+
+        $exam->update(['syllabus_editions' => $editions]);
     }
 
     /** 补足指定年份题池的题型下限（从另一年份克隆同题型题目，保证纯年份标准卷可生成） */
