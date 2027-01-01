@@ -130,7 +130,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
             {BENEFITS.map((b) => (
               <li key={b.title} className="auth-benefit">
                 <span className="auth-benefit-icon">
-                  <Icon name={b.icon} size={17} />
+                  <Icon name={b.icon} size={20} strokeWidth={1.8} />
                 </span>
                 <div>
                   <b>{b.title}</b>

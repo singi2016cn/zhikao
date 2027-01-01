@@ -44,9 +44,9 @@ const P: Record<string, ReactNode> = {
   bell: (<><path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7" /><path d="M10 20a2 2 0 0 0 4 0" /></>),
   message: (<><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.7-3.4A8.5 8.5 0 1 1 21 11.5z" /><path d="M8.5 10h7M8.5 13.5h4.5" /></>),
   camera: (<><path d="M4 7h3l1.5-2.5h7L17 7h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></>),
-  archive: (<><rect x="3" y="4" width="18" height="4" rx="1" /><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" /><path d="M10 12h4" /></>),
+  archive: (<><rect x="3" y="4" width="18" height="4" rx="1.2" /><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" /><path d="M10 12.5h4" /></>),
   notebook: (<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 3v18" /><path d="m12.5 9 3 3M15.5 9l-3 3" /><path d="M12 16h4" /></>),
-  devices: (<><rect x="2" y="4" width="14" height="10" rx="2" /><path d="M9 18h4M11 14v4" /><rect x="16" y="10" width="6" height="10" rx="1.5" /><path d="M19 17h.01" /></>),
+  devices: (<><rect x="2" y="4" width="13" height="9" rx="2" /><path d="M7 17h5M9 13v4" /><rect x="16" y="8" width="6" height="11" rx="1.6" /><path d="M19 16.5h.01" /></>),
 }
 
 export function Icon({ name, size = 18, strokeWidth = 1.7, className = '', style }: { name: string; size?: number; strokeWidth?: number; className?: string; style?: CSSProperties }) {

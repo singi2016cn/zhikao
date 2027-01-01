@@ -6911,21 +6911,24 @@ a.weak-main:hover .weak-name {
 }
 .auth-benefit {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
 }
 .auth-benefit-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
   flex: none;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
   color: var(--accent);
   box-shadow: var(--shadow-sm);
+}
+.auth-benefit-icon .icon {
+  display: block;
 }
 .auth-benefit b {
   display: block;
@@ -6934,9 +6937,9 @@ a.weak-main:hover .weak-name {
   color: var(--ink);
   line-height: 1.5;
 }
-.auth-benefit span {
+.auth-benefit > div > span {
   display: block;
-  margin-top: 1px;
+  margin-top: 2px;
   font-size: 12.5px;
   line-height: 1.65;
   color: var(--ink-3);
