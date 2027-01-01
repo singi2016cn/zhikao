@@ -1,0 +1,176 @@
+# AGENTS.md
+
+本文件面向在此仓库工作的 AI 编码助手（也适合新加入的开发者快速上手）。
+
+## 项目是什么
+
+**知考 · 智能备考** —— 一个本地运行的考试备考系统，帮助学习者按考纲系统掌握知识点。
+前台面向考生：**公开首页（按《国家职业资格目录》浏览考试分类 + 热门试卷）→ 个人中心（学习台）**，只保留学习闭环所需的能力；AI 模型配置全部收敛到管理后台。
+**支持匿名体验**：不登录也能直接浏览、做题，学习记录按浏览器本地生成的 `guest_id` 归属（「保存在本浏览器」）；推荐登录 / 注册（邮箱 + 密码），登录瞬间自动把本浏览器的游客记录合并进账号，之后按账号保存做题历史、跨设备同步、针对性组卷。
+
+```
+管理后台（/admin）：考试/考纲/章节/知识点、国家职业目录（73 项）、题库（含 JSON 导入）、试卷与作答查看、AI 模型设置
+前台学习闭环：
+  选考试 → 模拟考试 / 练习教材章节 / 靶向薄弱点（组卷按掌握度动态生成）
+   → 作答（自动保存进度）→ 交卷判分 → 掌握度更新（贝叶斯加权）+ SM-2 间隔重复
+   → 错题本（连续答对 2 次自动移出）+ 本地诊断（+ 后台开启 AI 后的 AI 深度诊断）
+   → 靶向组卷（按薄弱度 × 重要度 + 到期 + 错题排序）→ 下一轮
+```
+
+## 目录结构
+
+```
+.
+├── AGENTS.md                 # 本文件
+├── README.md                 # 快速开始与功能说明
+├── package.json              # 根脚本：一键启动 / 构建 / 迁移
+├── scripts/dev.mjs           # 同时启动 Laravel API 与 Next.js 前端
+├── .agent/                   # 项目计划、约定与进度记录（给 AI 协作者看）
+├── apps/
+│   ├── api/                  # Laravel 13 · PHP 8.6 · PostgreSQL（JSON API + Filament 5 管理后台）
+│   │   ├── app/Http/Controllers/Api/   # API 控制器（路由见 routes/api.php）
+│   │   ├── app/Models/                 # Eloquent 模型
+│   │   ├── app/Services/Ai/            # AiClient / PromptBuilder / OutlineService / QuestionGenService / AiAnalysisService
+│   │   ├── app/Services/Learning/      # PaperService / GradingService / MasteryService / TargetingService / LocalAnalyzer / AttemptService / GuestMergeService
+│   │   ├── app/Support/Presenter.php   # 统一响应组装（试卷 / 作答 / 报告）
+│   │   ├── app/Support/Owner.php + OwnerContext.php  # 学习数据归属（登录用户 / 浏览器游客 / 公共桶）过滤与写入
+│   │   ├── app/Http/Middleware/ResolveOwner.php      # 每个 API 请求解析 Bearer token 或 X-Guest-Id
+│   │   ├── app/Filament/               # 管理后台：Resources（Exams/Chapters/KnowledgePoints/DirectoryItems/Questions/Papers/Attempts/Users）、Pages/AiSettings、Widgets、Support
+│   │   ├── app/Support/Directory.php   # 职业目录树组装（目录条目 + 已上线考试摘要）
+│   │   ├── app/Providers/Filament/AdminPanelProvider.php  # 后台面板（/admin，品牌「知考管理后台」）
+│   │   ├── database/migrations/        # 表结构迁移
+│   │   ├── database/seeders/           # DirectorySeeder（73 项目录 + 热度排名）+ DemoUserSeeder + DemoExamSeeder + DemoActivitySeeder + CatalogExamSeeder（按热度上线 72 个目录项共 74 场目录配套考试，另含会计中级/高级 EXTRA_FILES，数据在 database/seeders/data/exams/*.php）+ AdminUserSeeder
+│   │   └── tests/Feature/              # AdminPanelTest / UserHomeApiTest / AuthApiTest / CatalogExamProfilesTest
+│   └── web/                  # Next.js 16（App Router）· React 19 · TypeScript · TanStack Query · Zustand
+│       ├── next.config.ts    # /api/* 反向代理到 Laravel（API_ORIGIN）
+│       └── src/
+│           ├── app/          # 路由：page.tsx（公开首页 Landing）；login / register（账号页）；center/*（侧栏外壳）；run/[attemptId] 全屏做题；globals.css 全站样式
+│           ├── views/        # 页面实现：Landing / Auth（登录+注册）/ Home / Study / Mock / Runner / Report / Mistakes / Mastery / Review
+│           ├── components/   # Shell（个人中心侧栏布局）、Icon、ui.tsx（Ring/MasteryBar/Donut/Modal 等）
+│           ├── hooks.ts      # TanStack Query hooks（useAuth / useGuestSummary / useHome / useExams / useCurrentExam / useDashboard / useAiSettings …）
+│           ├── api.ts        # fetch 封装（同源 /api、自动附带 Bearer 与 X-Guest-Id）、getGuestId() 与 ApiError
+│           ├── store.ts      # Zustand：当前考试、主题、toast、登录态（token / user）
+│           ├── lib/          # constants（标签/颜色/预设）、format（时间/时长/百分比）
+│           └── types.ts      # 与后端响应一一对应的 TS 类型
+```
+
+## 常用命令
+
+```bash
+# 前置：PostgreSQL 运行于 127.0.0.1:5432（FlyEnv 启动），数据库 zhikao / 用户 zhikao / 密码 zhikao
+npm run dev            # 同时启动 API(8000) + Web(3000)
+npm run dev:api        # 仅 Laravel：php apps/api/artisan serve --host=127.0.0.1 --port=8000
+npm run dev:web        # 仅 Next.js：npm --prefix apps/web run dev
+npm run typecheck:web  # tsc --noEmit
+npm run build:web      # next build
+npm run migrate        # php artisan migrate
+npm run seed           # php artisan db:seed
+npm run fresh          # migrate:fresh --seed（重置演示数据）
+
+# 后端测试（直连 zhikao 库 + DatabaseTransactions 回滚；zhikao 角色无 createdb 权限）
+cd apps/api && DB_CONNECTION=pgsql DB_DATABASE=zhikao DB_USERNAME=zhikao DB_PASSWORD=zhikao DB_HOST=127.0.0.1 \
+  php artisan test --filter='AdminPanelTest|UserHomeApiTest|AuthApiTest|CatalogExamProfilesTest'
+```
+
+访问：前台 http://127.0.0.1:3000 ，管理后台 http://127.0.0.1:8000/admin （默认 `admin@zhikao.local / zhikao123456`，env `ADMIN_EMAIL` / `ADMIN_PASSWORD`），API 健康检查 http://127.0.0.1:8000/api/health 。
+前台演示账号（普通考生，带 4 份作答、掌握度与错题本）：`demo@zhikao.local / zhikao123456`，登录页可一键「填入演示账号」；env `DEMO_EMAIL` / `DEMO_PASSWORD`。
+
+## 后端约定（apps/api）
+
+- **所有 API 路由在 `routes/api.php`，统一前缀 `/api`**，响应直接返回数组（Laravel 自动 JSON）。
+- 业务异常：`DomainException` / `AiException` 在 `bootstrap/app.php` 统一转为 422 `{message, code}`；校验失败为标准 422 `{message, errors}`。
+- **账号与数据归属（Owner 模型，改后端前必读）**：
+  - 学习数据表 `attempts / papers / mistakes / kp_states` 都有可空 `user_id` 与 `guest_id`（迁移 `2026_12_31_235000_add_owner_to_learning_tables.php`）；唯一约束改为按归属的部分唯一索引（`*_owner_user_unique` / `*_owner_guest_unique`，Postgres 部分索引）。
+  - 中间件 `App\Http\Middleware\ResolveOwner`（已 append 到 api 组，见 `bootstrap/app.php`）在每个 API 请求解析：`Authorization: Bearer <token>`（Sanctum `personal_access_tokens`，`User` 使用 `HasApiTokens`）→ `OwnerContext::$userId`；否则 `X-Guest-Id: <8~64 位字母数字-_>`（前端 localStorage 的 `zk-guest-id`）→ `guestId`；都没有则是公共桶（`user_id IS NULL AND guest_id IS NULL`，仅无身份请求可见，测试与遗留数据用）。
+  - **所有对 `attempts / papers / mistakes / kp_states` 的查询与创建都必须经过 `App\Support\Owner`**：`Owner::scope(Attempt::where(...))`（支持 Builder 与 with() 闭包里的 HasMany/Relation）、创建时 `Owner::apply($model)`（注意 apply 只设属性，已 create 的要再 `save()`，或在 create 数组里 merge `Owner::context()->attributes()`）；单条资源用 `Owner::ensure($model)`（非本人 404）、`Owner::owns($model)`（如 `Presenter::paperSummary` 的 `is_owner`）；后台 Seeder/命令里用 `app(OwnerContext::class)->actingAs($user)` 指定归属。**新增查询漏掉 Owner::scope 会导致串数据。**
+  - 论文/试卷可见性：`papers` 是「模板」——`GET /api/papers/{paper}`、`POST /api/papers/{paper}/start` 对任意持有 id 的人开放（首页热门卷就是官方公开展示卷）；`GET /api/exams/{exam}/papers` 列出「自己组过的卷 + 自己作答过的公开卷 + 官方公开展示卷（`user_id / guest_id` 均为空且 `meta.showcase === true`，`is_owner=false`）」；`DELETE /api/papers/{paper}` 官方展示卷一律 403（先判 `meta.showcase` 再 `Owner::ensure`），其余仅 `Owner::owns` 可删；`Presenter::paperSummary` 的 `is_owner` 对展示卷恒为 `false`。`attempts` 是私有的，查看 / 保存进度 / 交卷 / AI 诊断都要 `Owner::ensure`。
+  - 账号接口（`AuthController`，`AuthApiTest` 覆盖）：`POST /api/auth/register`（`name? / email / password / password_confirmation / guest_id?` → `{token, user, merged}`，201）、`POST /api/auth/login`（`email / password / guest_id?` → 同上）、`POST /api/auth/logout`（删当前 token）、`GET /api/auth/me`（无效 / 无 token 返回 `{user: null}`）、`GET /api/auth/guest-summary`（当前游客的 `{attempts, papers, mistakes, kps, last_attempt_at}`，登录页「将自动合并」提示用）；login / register 有 `throttle:60,1`。
+  - **游客进度合并** `GuestMergeService::merge($userId, $guestId)`（在 register / login 带 `guest_id` 时于事务内执行）：`attempts` 直接改归属（若用户在同一份试卷已有进行中作答，丢弃游客那份未完成的）；`papers` 随之归属，空壳删除；`mistakes` 同题累加 `wrong_count`、合并 `history`、任一未攻克则保持 open；`kp_states` 合并 `recent` 后按 `MasteryService::computeMastery` 重算掌握度、连续答对取合并后末尾连续正确次数、`srs` 取最近练习的一份；返回 `{attempts, papers, mistakes, kp_states}` 统计。
+- `GET /api/home`（`HomeController::show`）：首页数据 `{exams, hot_papers, stats, directory}`；`exams` 与 `GET /api/exams` 都按考试所挂目录项的热度排名排序（`leftJoin directory_items`，`popularity IS NULL` 排最后，同排名按 `exams.id`）。**热门试卷只取 `meta.showcase === true` 的公开卷**（`kind in (mock, standard, diagnostic)`，先取最近 120 张，按 `exam_id` 分组每场考试只留最新一张，再按考试热度取前 6，含 `hot_score` 与 `exam` 摘要）——用户自己生成的卷不会进入首页热门；`hot_papers` 上的 `latest_submitted / active_attempt` 与 `exams[].mastery_avg / attempts_count` 都按当前请求的归属者计算（游客看到自己的，登录后看到账号的）；首页只展示官方展示卷。
+- **国家职业资格目录**（`GET /api/directory` 与 `/api/home` 的 `directory`，由 `App\Support\Directory::payload()` 组装）：
+  - 数据表 `directory_items`（迁移 `2026_12_31_230000_create_directory_items_table.php`，模型 `DirectoryItem`）：`track`（`tech` 专业技术人员 / `skill` 技能人员）、`seq` 目录序号、`qualification_type`（`admission` 准入类 / `evaluation` 水平评价类）、`name`、`department` 实施部门、`subitems` 子项 JSON、`note` 备注、`sort`、`popularity`（报考热度排名，smallint 可空，1 = 最热门，迁移 `2027_01_01_000000_add_popularity_to_directory_items_table.php`）；唯一键 `(track, seq)`。
+  - 内容为《国家职业资格目录（2021年版）》全量 73 项（专业技术 60 = 准入 33 + 水平评价 27（含 2026 年新纳入的养老服务师）；技能人员 13 = 准入 12 + 水平评价 1（消防和应急救援人员，拟调整为准入类）），全部写在 `database/seeders/DirectorySeeder.php::ITEMS`；热度排名写在同文件 `POPULARITY`（顺序即排名，`"track:seq"` 列表覆盖 73 项，1..73 连续无重复）。改目录或热度只改这里再跑 `php artisan db:seed --class=DirectorySeeder`。
+  - `exams.directory_item_id` 可空外键（`nullOnDelete`）关联目录项；`Directory::payload()` 输出 `{edition, note, stats:{total,tech,skill,admission,evaluation,online}, tracks:[{key,name,count,types:[{key,name,count,items:[{id,seq,name,department,type,type_label,track,track_label,subitems,note,popularity,is_hot,exam,exams}]}]}]}`，其中 `exam` 是挂在该目录项下的第一个 `examSummary`（无则 `null`，前台据此标记「已上线 / 筹备中」），`is_hot = popularity !== null && popularity <= Directory::HOT_LIMIT`（`HOT_LIMIT = 10`）。`Presenter::examSummary` 含 `directory_item_id`。
+- **按热门顺序批量上线考试**（`CatalogExamSeeder`）：每个考试一份数据文件 `database/seeders/data/exams/NN_xxx.php`，返回 `directory => [track, seq]`、`exam => [name, short_name, category, description, duration_min, pass_ratio, color]`、`syllabus_editions`（可选，按年份的大纲/教材版本：`[[year, label, note, changes, chapter_notes => [章节名=>说明], kp_notes => [知识点名=>讲义]]]`，首个为最新年份，默认推荐）`syllabus => [[name, description, kps => [[名称, 概要, 重要度1-3], ...]], ...]`、`questions => [[章节下标(0-based), [知识点名称...], single|multiple|judge, 难度1-5, 题干, 选项数组|null, 答案数组, 解析, year(可选整数)]]`（每题可选第 9 个元素 `year` 标注适用/真题年份）、`hot_papers => [[kind, title, minutes, year(可选)], ...]`。
+  - `CatalogExamSeeder::FILES` 要求一个目录项只出现一次且顺序与目录热度一致；同一目录项下的细分等级（如会计中级 `74_accounting_intermediate.php`、会计高级 `75_accounting_senior.php`）放在 `CatalogExamSeeder::EXTRA_FILES`（`run()` 在 `FILES` 之后导入，不纳入 FILES 的目录唯一性/热度递增断言）。`FILES`/`EXTRA_FILES` 创建考试时已存在同名 `exam.name` 则跳过（幂等）。seedQuestions 会严格校验章节 / 知识点 / 题型 / 选项 / 答案，数据有误直接抛 `RuntimeException` 指明文件与题号。多选题的 `kps` 只能填同一章节下的知识点名称。
+  - 展示卷通过 `PaperService::pickFromBank/orderQuestions/createPaper` 按 `defaultCounts` 自动抽题（diagnostic 20 题 40 分 25 分钟；standard 30 题 60 分 45 分钟），创建前 `OwnerContext::reset()` 落在公共桶且 `meta.showcase = true`；`hot_papers` 带 `year` 时写入 `papers.year` 并优先抽同年题。前端展示卷带「官方」徽章、不可删除。
+  - **年份维度实现**：`questions.year`（题目年份标签）与 `papers.year`（试卷年份）可空，均有 `(exam_id, year)` 索引。`PaperService::pickFromBank` 支持 `opts['year']`（同年题打分 +10 优先，同年不足跨年份补足）；`PaperService::defaultQuestionYear` 返回题库最大 `questions.year`；`PaperController@store` 对带年份题库且未传 `year` / `any_year` 的非错题、非复习卷默认按最新年份抽题，`?year=` 可过滤试卷列表，`any_year=true` 表示跨年份组卷。`Presenter::examDetail($exam, ?int $year)` 默认返回最新版本大纲/教材（`summary` 取该年 `kp_notes` 覆盖值，无覆盖回退原 `summary`，并返回 `syllabus_years / default_year / selected_year / syllabus_edition` 及章节 `year_note`），`ExamController@show` 支持 `?year=`。切换年份共享 `chapters / knowledge_points / kp_states`，掌握度跨年份保留。
+- `GET /api/dashboard?exam_id=`（`DashboardController::show`）：个人中心数据；`today = {questions, papers, kinds, accuracy}` —— `kinds` 是今天已提交试卷的卷型数组，个人中心「今日计划」三张卡片的完成态依赖它（靶向训练看 `targeted`，复习看 `review`，错题看 `mistake`），不要再用 `today.papers > 0` 判断。
+- 所有 AI 调用走 `App\Services\Ai\AiClient`：
+  - OpenAI 兼容 `/chat/completions`，预设 deepseek / qwen / openai / siliconflow / zhipu / custom；
+  - 配置优先级：数据库 `settings.key='ai'` > `.env`（AI_PROVIDER / AI_BASE_URL / AI_API_KEY / AI_MODEL / AI_TEMPERATURE）；
+  - **配置入口只有管理后台 `/admin/ai-settings`**（`App\Filament\Pages\AiSettings`，写 `Setting::setValue('ai', [...])`，key 留空沿用旧值）；`GET /api/settings/ai` 只返回 `configured` 等非敏感字段与明文 key 脱敏，不向前台暴露编辑入口；
+  - 后台接口 `AiController` 仍保留 `direct / prompt / import` 三模式（兼容旧调用），但前台只使用 `direct`（`source: 'hybrid'`）。
+- 组卷 `PaperController::createPaper` 的降级策略：
+  - `source=fresh`（纯 AI）未配置 AI 时报 `AiException('ai_not_configured', 'AI 命题尚未开启，请联系管理员在后台配置模型服务。')`；
+  - `source=hybrid`（题库优先 + 缺口 AI 补足）未配置 AI 时**静默降级为纯题库**；调用 AI 抛 `AiException` 时也保留题库部分继续；
+  - 题库为空时报 `DomainException('题库中暂无符合条件的题目，请稍后再试或更换练习范围。')`；`meta.source` 如实记录 `bank / hybrid / ai`；
+  - 前台所有组卷请求固定 `source: 'hybrid'`，用户无需也不应选择出题来源。
+- 题型与分值：`single` 2 分、`multiple` 3 分、`judge` 1 分、`short` 10 分（`PaperService::SCORE_RULE`）。
+- 分卷类型 `kind`：`diagnostic / standard / targeted / mock / chapter / mistake / review`（默认题量与时长见 `PaperService::defaultCounts/defaultDuration/templates`）。
+- 掌握度算法在 `MasteryService`：贝叶斯先验（1.6 × 24%）+ 30 天半衰期；等级阈值：未学习(<1 次) / 薄弱(<50) / 巩固中(<70) / 熟悉(<85 或连对<2) / 已掌握。
+- 间隔重复 `nextSrs`：间隔表 [1,3,7,15,30,60] 天 × ease/2.5，答错 12 小时后到期。
+- 靶向排序 `TargetingService::priorities`：`(未学 0.42 | (1-掌握/100)+0.1) × 重要度权重 + 到期 0.22 + 错题 min(0.24, 0.08×n)`。
+- 组卷 `PaperService::pickFromBank` 加权抽题：新鲜度 + 章节均衡 `1.35/(1+n)` + 知识点权重 + 错题 + 难度偏好 + 随机。
+- 交卷 `GradingService::submit`：判分 → 逐题更新每个 kp 的掌握度 → 更新题目使用次数 → 维护 `mistakes`（错→open/streak=0；对且 `resolve_streak>=2`→mastered）→ 写 `analysis` 与 `question_errors`。
+- 表结构见 `database/migrations/2026_12_31_000001_create_zhikao_tables.php`、`2026_12_31_220707_add_is_admin_to_users_table.php`、`2026_12_31_230000_create_directory_items_table.php`、`2026_12_31_235000_add_owner_to_learning_tables.php`、`2027_01_01_000000_add_popularity_to_directory_items_table.php` 与 Sanctum 的 `*_create_personal_access_tokens_table.php`：`exams, chapters, knowledge_points, questions, question_knowledge_point, papers, attempts, mistakes, kp_states, settings, users, personal_access_tokens, directory_items, jobs…`。改表请新增迁移，不要改历史迁移。
+- 演示数据：`DirectorySeeder`（国家职业资格目录 73 项 + `popularity` 热度 1..73）、`DemoUserSeeder`（演示考生 `demo@zhikao.local`）、`DemoExamSeeder`（软考中级 · 23 章 74 知识点 71 题，`directory_item_id` 指向「计算机技术与软件专业技术资格」第 36 项）、`DemoActivitySeeder`（以 `OwnerContext::actingAs(演示账号)` 生成：诊断卷/靶向卷/标准卷 3 次历史作答 + 1 份未作答全真模拟卷「全真模拟卷 · 考前冲刺」+ 1 份已答 5/12 的待完成靶向卷 + 到期复习；其中诊断 / 标准 / 全真模拟三张卷 `meta.showcase = true` 供首页热门展示）、`CatalogExamSeeder`（`FILES` 72 项覆盖目录 73 项中除软考中级外的 72 项，加 `EXTRA_FILES` 2 项为同一「会计专业技术资格」目录项 tech:38 下的中级/高级会计，故目录项上线 72 个对应 74 场目录考试；连同软考中级共 **75 场考试 / 467 章 / 1444 知识点 / 3066 题 / 169 张试卷**，其中 72 个目录项每场 2 张展示卷（**初级 / 中级 / 高级会计与注册会计师 4 场会计考试各 6 张分年份展示卷**：2027/2026/2025 各 1 摸底 + 1 标准，各带 63 题、3 个年份版本 `syllabus_editions`；其余考试各 2 张），目录 `online = 73`；`05_accounting.php` 名称已正名为「初级会计专业技术资格」，`AdminUserSeeder`（管理员）。`DatabaseSeeder` 按此顺序调用。新访客 / 新注册用户看到的是干净状态（掌握度 0、无试卷记录），登录演示账号即可看到完整演示记录。
+
+## 管理后台（Filament 5，/admin）
+
+- 访问控制：`User implements FilamentUser`，`canAccessPanel` 仅 `is_admin === true`；非管理员访问返回 403；`admin` 面板在 `AdminPanelProvider` 配置（path `admin`，brandName「知考管理后台」，Rose/Stone 配色，导航组：题库管理 / 试卷与作答 / 系统）。
+- 资源（`app/Filament/Resources`）：
+  - `DirectoryItems`（导航「国家职业目录」）：只读列表 + 编辑页（`ListDirectoryItems` / `EditDirectoryItem`，`canCreate()` 为 false，不提供删除）；表格显示序号、名称（description 为实施部门）、大类、资格类别、热度排名（如 `#1`，前 10 为 danger 并标注「热门」）、已上线考试数（`counts('exams')`），可按大类 / 资格类别筛选与搜索；表单可改 `track/seq/qualification_type/name/department/subitems(TagsInput)/note/sort/popularity`；
+  - `Exams`（含 `ChaptersRelationManager`、`PapersRelationManager`；`ExamForm` 有「对应国家职业资格」`directory_item_id` 下拉，`ExamInfolist` / `ExamsTable` 展示所属目录项）、`Chapters`、`KnowledgePoints`；
+  - `Questions`：`QuestionForm`（单选/多选/判断/简答，选项与答案随题型联动）、`QuestionInfolist`、`QuestionsTable`、`ListQuestions` 的 `importJson` 批量导入 Action；工具类 `app/Filament/Support/{Options, QuestionPayload, QuestionImporter}`；
+  - `Papers`：只读 `View/List` + `PaperInfolist`（展示题目构成等，不允许后台手动组卷）；
+  - `Attempts`：`AttemptsTable` 新增「作答者」列（用户昵称 / 游客前 8 位 / 公共），`AttemptInfolist` 展示作答者（昵称 · 邮箱 / 游客 / 公共）与逐题明细 table；
+  - `Users`：用户管理（管理员与前台注册用户都在这张表，`is_admin` 区分；前台注册用户 `is_admin=false` 不能进后台）。
+- 自定义页 `app/Filament/Pages/AiSettings.php`：表单 statePath `data`，`save()` 写 `settings.ai`，`testConnection()` 调 `AiClient::test`，`statusLine()` 显示当前生效来源。
+- 数据看板 Widgets：`OverviewStats`（StatsOverview，首卡「考试与题库」值为 `$examCount.' 场'`）、`AttemptTrendChart`（bar+line）、`MasteryDistribution`（doughnut）、`RecentAttempts`（TableWidget）。**四个 Widget 与两个 RelationManager 都设置了 `protected static ?bool $isLazyLoaded = false;`**，确保服务端直出内容；新增同类组件请沿用。
+- 后台测试：`tests/Feature/AdminPanelTest.php`（9 tests：访问控制、页面渲染、各题型创建、编辑同步知识点、JSON 导入、AI 设置保存/不回传明文 key/留空沿用旧 key、作答明细渲染、目录列表检索 + 编辑（含热度排名）+ 考试绑定目录项）；`tests/Feature/UserHomeApiTest.php`（4 tests：`/api/home` 结构、热门试卷 kind 限定、目录 73 项完整性与软考挂接、hybrid 降级与 runner 不下发答案、热门试卷仅 showcase 且记录访客本人作答）；`tests/Feature/AuthApiTest.php`（5 tests：注册登录登出、隔离与合并）；`tests/Feature/CatalogExamProfilesTest.php`（4 tests：热度 73 项、72 份 FILES 大纲/题库/展示卷合法与热度顺序）；`tests/Feature/AccountingLevelsYearsTest.php`（5 tests：会计目录项关联初/中/高三考试且 CPA 独立目录项、4 场会计考试各 3 年×2 展示卷与 `?year=` 过滤、默认组卷 100% 最新年份题与往年优先 / `any_year`、大纲教材默认最新年份与往年切换共享知识点 ID、首页初级/中级/高级按热度相邻且热门卷 6 张）。全量 `php artisan test` **29 passed（44,474 assertions）**（测试在 pgsql 事务回滚下执行，不清空演示数据）。
+
+## 前端约定（apps/web）
+
+- **Next.js App Router + React 19 + TypeScript**，全部页面组件为客户端组件（文件顶部 `'use client'`，位于 `src/views`）。
+- 路由结构（`src/app`）：
+  - `/` → `app/page.tsx` → `views/Landing.tsx`：公开首页，无侧栏。顶部导航（锚点 `#exams` 开放学习 / `#directory` 考试分类 / `#papers` 热门试卷 + 「个人中心」入口 + 主题切换；`landing-nav-hide-sm` 在 ≤720px 隐藏部分锚点）、hero（标题/CTA/统计 + 「怎么学」三步卡）、**开放学习**（已上线考试：单考试用 `ExamFeatureCard` 宽幅卡，多考试用 `exam-grid`，按热度排序）、**考试分类**（国家职业资格目录浏览器，见下）、热门试卷网格（按考试热度各一张官方展示卷；开始/继续/再考一次/查看报告）。
+  - `center/layout.tsx` 用 `components/Shell.tsx` 包裹（侧边栏 + 移动端顶栏/底部导航），页面：`/center`（Home 个人中心/学习台）、`/center/study`（Study 学习教材）、`/center/mock`（Mock 模拟考试）、`/center/mastery`（Mastery 掌握地图）、`/center/review`（Review 间隔复习）、`/center/mistakes`（Mistakes 错题本）、`/center/report/[attemptId]`（Report 成绩报告）。
+  - `run/[attemptId]/page.tsx` 全屏做题（无侧栏）渲染 `views/Runner.tsx`。
+  - `/login`、`/register` → `app/login|register/page.tsx`（`<Suspense>` 包裹，读 `?next=`）→ `views/Auth.tsx`（`mode: 'login' | 'register'`）：左侧品牌卖点（做题历史长期保存 / 针对薄弱点动态组卷 / 错题本与复习排期 / 换设备接着学），右侧表单卡片；带 `next` 参数在登录↔注册间透传；演示账号可一键填入；**不做路由拦截**（游客可访问 `/center/*` 与 `/run/*`）。
+  - 旧路由 `/exams`、`/papers`、`/settings` 以及 `(shell)` 路由组已移除（访问返回 404）。页面间链接统一写 `/center/...`，**不要再引用旧路径**。
+- `Shell.tsx` 侧栏导航分三组：我的（`/center` 个人中心）、学习（`/center/study` 学习教材、`/center/mastery` 掌握地图、`/center/review` 间隔复习）、训练（`/center/mock` 模拟考试、`/center/mistakes` 错题本）；底部「回到首页」→ `/`；brand 与移动端 logo 也指向 `/`。**不再有「设置」「考试与考纲」「模拟组卷」入口。**
+- 账号态 UI（游客不打断、登录有理由）：`store.ts` 维护 `token / user`（`zk-token` 持久化，`hydrate()` 时读回），`Providers` 顶层调用 `useAuth()`（有 token 无 user 时请求 `/auth/me`）；`api.ts` 自动附带 `Authorization: Bearer` 与 `X-Guest-Id`（`getGuestId()` 在 localStorage `zk-guest-id` 生成并缓存 UUID），遇 401 自动 `clearAuth()` 降级为游客。各视图用 `useUi((s) => s.user)` 判断是否登录：
+  - 侧栏底部 `sidebar-foot` 顶部：已登录显示 `side-user`（头像首字 + 昵称 + 邮箱 + 退出 `side-user-out`），游客显示 `side-guest`（「游客模式 · 进度仅保存在本浏览器」+ 登录/注册按钮，`/login?next=当前路径`）；移动端顶栏 `mobile-user` 圆形按钮（登录→`/login`，已登录→点击展开 `mobile-user-menu` 退出登录）；退出统一走 `logout()`（`POST /auth/logout` → `clearAuth()` → `qc.clear()` → 回首页）。
+  - 首页 header：游客显示「登录 / 注册」按钮（无「个人中心」按钮），已登录显示头像首字 + 「个人中心」；hero CTA 下方游客显示 `landing-guest-note` 说明。
+  - 个人中心 `guest-bar`（游客模式提示 + 已有 n 份作答 + 登录/注册，→ `/login?next=/center`）；报告页底部 `guest-save`（「这份成绩只保存在当前浏览器」+ 登录并保存 / 注册新账号，`next` 指回 `/center/report/{attemptId}`，合并后仍能打开同一份报告）。
+  - 登录 / 注册成功：`setAuth(token, user)` → `qc.clear()` → `router.replace(next)`；若有 `merged.attempts > 0` 用 toast 提示「已把本浏览器的 n 份作答记录合并到账号」；登录 / 注册页用 `useGuestSummary()` 显示「检测到本浏览器有 n 份作答记录…将自动合并」。
+  - 模拟考试页的试卷记录：`is_owner === false` 的公开卷（如首页热门卷作答后进入记录）不显示删除按钮。
+- 学习教材（`views/Study.tsx`）：基于 `GET /api/exams/{id}` 的 `chapters[].kps[]`（name/summary/importance/state）展示；左侧目录 sticky + 搜索 + 滚动高亮（IntersectionObserver）+ 每章状态点；主区顶部工具栏：按掌握度筛选 chips（全部/未学习/薄弱/巩固中/熟悉/已掌握，带计数）与「展开全部/收起全部」，筛选命中时自动展开全部命中章节并显示 `filter-note`；章节头显示平均掌握度进度条；「练这一章」→ `POST /exams/{id}/papers {kind:'chapter', source:'hybrid', chapter_ids:[ch.id]}`，「练这个知识点」→ `{kind:'chapter', source:'hybrid', kp_ids:[kp.id]}` → `POST /papers/{id}/start` → `/run/{attemptId}`。
+- 模拟考试（`views/Mock.tsx`）：4 个模板卡（mock / standard / targeted / diagnostic，按 `TEMPLATE_ORDER`），按 `exam.mastery_avg` 推出推荐项（<30 诊断、<65 靶向、否则 mock），推荐卡带「推荐」徽章 + `REC_NOTE` 说明 + 主按钮，其余为 ghost；一键 `POST /exams/{id}/papers {kind, source:'hybrid'}` → start → `/run/{id}`。下方试卷记录列表（`GET /exams/{id}/papers`）包含官方公开展示卷（`meta.showcase === true` 时在 `mock-paper-top` 显示「官方」徽章 `.mock-official`，`is_owner=false` 不显示删除按钮）与自组卷，按「作答中 → 未作答 → 已提交」排序（`paperRank`），状态 pill 显示 通过/未通过 分数、作答中 x/y（带进度条）或未作答；时间用 `relTime`；删除 icon 仅在 hover / 触屏显示，确认 Modal → `DELETE /papers/{id}` 后同时 invalidate `papers`、`home`、`dashboard`。
+- 个人中心（`views/Home.tsx`）：hero 标题「今天，先点亮哪一处？」（与首页 slogan 区分），有进行中试卷时显示 `hero-active` 横幅；今日计划 3 卡按 `data.today.kinds` 判断完成态（`targetedDone / reviewDone / mistakeDone`，完成后按钮变 ghost：再练一组 / 再复习一组 / 继续重做错题），标题右侧有「已完成 n/3 项 · 今日题数 · 正确率」与 `plan-steps` 三段进度；薄弱知识点每一行都是 `div.weak-item.weak-row`：主区 `Link` 去 `/center/mastery?kp=`，右侧 `weak-practice` 按钮直接 `POST {kind:'chapter', source:'hybrid', kp_ids:[id]}` 开练。
+- 全屏做题（`views/Runner.tsx`）：交卷确认弹窗列出未答题号（`.confirm-jump-item`），点击关闭弹窗并 `goTo(i)`；有标记题时提示标记数量；键盘快捷键 `←/→` 切题、`A/B/C/D/1-8` 选择、`F` 标记、`Esc` 收起答题卡；`persist()` 成功后记录 `savedAt`，顶栏显示「已自动保存 HH:MM」；≤640px 隐藏试卷标题，≤430px 答题卡按钮只留图标 + 进度。
+- 报告页（`views/Report.tsx`）：AI 深度诊断区域用 `useAiSettings()` 的 `aiConfigured` 决定显示「AI 一键诊断/重新生成」按钮，还是显示「AI 深度诊断暂未开启…」提示；**提示词诊断弹窗、复制提示词、粘贴 JSON 导入等已全部移除**，前台不暴露任何 AI 配置入口。逐题解析默认 `wrong`，无错题但有未答时自动显示 `unanswered`（`filterTouched` 后以用户选择为准）。
+- 掌握地图（`views/Mastery.tsx`）：每张 `kp-card` 底部有「练这个知识点」按钮（`launchKp`，`{kind:'chapter', source:'hybrid', kp_ids:[kp.id]}`）；页头保留「薄弱点专项训练」。
+- 所有请求通过 `api<T>(path, {method, body})`（`src/api.ts`）发往同源 `/api`，由 `next.config.ts` 的 rewrite 代理到 `http://127.0.0.1:8000`；`api()` 会自动带 `X-Guest-Id` 与已登录时的 `Authorization: Bearer`。**不要在前端硬编码 `http://127.0.0.1:8000`**，也不要绕开 `api()` 直接 `fetch`。
+- 服务端状态用 TanStack Query（`hooks.ts` 或页面内 `useQuery`），变更后 `qc.invalidateQueries()`；当前考试与主题用 Zustand（`store.ts`，`hydrate()` 在 `Providers` 的 effect 中读取 localStorage，避免 SSR 水合不一致）。
+- 样式全部在 `src/app/globals.css`，设计变量定义在 `:root` 与 `[data-theme='dark']`（`--accent` 朱砂、`--jade`、`--amber`、`--rose`、`--blue`、`--lv-*` 等级色、`--surface*`、`--ink*`）。**写样式只用这些变量，不要硬编码颜色**，保证浅色/深色两套主题都正常。页面级样式块：`.landing*`、`.hot-grid/.hot-paper*`、`.sidebar-home`、`.study-*`、`.mock-*`；文件末尾「2026-12-31 交互与风格优化」块包含 `.exam-feature*`（首页单考试宽幅卡）、`.plan-steps/.weak-row/.weak-practice`、`.study-toolbar/.filter-chip/.toc-dot/.study-chapter-bar`、`.mock-card.is-rec/.mock-rec-note/.mock-paper.is-active/.mock-paper-progress`、`.confirm-jump*/.runner-saved`、`.kp-card-actions` 及对应响应式规则。
+- 首页考试分类浏览器（`views/Landing.tsx`）：数据来自 `data.directory`，本地过滤（73 项很小，不请求后端）。状态 `track: 'all'|'tech'|'skill'`、`type: 'all'|'admission'|'evaluation'`、`query`、`sortBy: 'catalog'|'hot'`（默认 `catalog` 按目录顺序；`hot` 按 `popularity` 升序，空值排最后）；`scoped` 计算当前大类下各类别数量用于类别胶囊（`filter-chip`，父级 `.dir-types` 覆盖其 `margin-left: auto`），`visible` 按大类 → 资格类别 → 关键词（名称/部门/子项/备注，`norm()` 去空白转小写）过滤并按 `sortBy` 排序。结构：`.dir-panel > .dir-overview`（版本说明 + 4 项统计）+ `.dir-toolbar`（`.dir-seg` 大类分段、`.dir-search` 搜索框、`.dir-types` 类别胶囊）+ `.dir-result`（常显：未筛选时说明当前排序，右侧 `dir-result-actions` 含筛选时的「清除筛选」与 `.dir-sort` 分段按钮「目录顺序 / 热门程度」）+ `.dir-body > .dir-track > .dir-type > .dir-grid > .dir-item`。条目卡片 `DirectoryCard`：`dir-item-top-left` 内 `dir-seq` + `item.is_hot` 时的 `.dir-hot`「热门」徽章（title 显示热度第 N 位）；已上线（`item.exam` 存在）加 `is-online`、显示「已上线」胶囊与掌握度环 + 考试名，点击 `enterExam(exam)` 进入 `/center`；未上线显示「筹备中」，点击打开 `DirectoryDetailModal`（实施部门 / 子项 / 备注 + 热度标签「🔥 热度榜第 N 位」+ 「题库与课程筹备中」按 `item.popularity / is_hot` 显示「报考热度排名第 N 位，属于优先上线批次…」或未上线说明，底部可「先学已上线的 …」）。筛选无结果用 `Empty` + 清除筛选。导航/hero 文案里的 73 项来自 `directory.stats`，不要写死。
+- 样式块「2026-12-31 · 账号体系」在 `globals.css` 末尾：`.landing-avatar`、`.side-user*/.side-guest*`、`.mobile-user*`、`.landing-guest-note`、`.guest-bar*/.guest-save*`、`.auth-page/.auth-top*/.auth-main/.auth-intro/.auth-title(em)/.auth-lead/.auth-benefits/.auth-benefit*/.auth-card*/.auth-merge-note/.auth-form/.auth-error/.auth-submit/.auth-switch/.auth-guest/.auth-demo*/.auth-foot`（≤960px 登录页单列隐藏卖点列表，≤720px 卡片与提示条收紧、按钮整行）。
+- 样式块「2026-12-31 晚 · 国家职业资格目录」在 `globals.css` 末尾：`.dir-panel/.dir-overview*/.dir-toolbar/.dir-seg*/.dir-search*/.dir-types/.dir-result/.dir-body/.dir-track*/.dir-type*/.dir-grid/.dir-item*/.dir-online/.dir-soon/.dir-ring-num/.dir-detail*/.dir-subitems`（≤720px：工具箱纵向整行、大类分段三等分、类别胶囊横向滚动、卡片单列、统计 2×2）。
+- 样式块「2027-01-01 · 热门程度排序与考试分类上线」在 `globals.css` 末尾：`.dir-result-actions`（结果条右侧动作区，≤720px 整行两端对齐）、`.dir-sort` / `.dir-sort-btn(.on)`（目录顺序 / 热门程度 分段按钮）、`.dir-item-top-left`、`.dir-hot`（琥珀色「热门」徽章）。
+- 通用 UI 组件在 `src/components/ui.tsx`（`Ring / MasteryBar / LevelBadge / KindTag / Dots / Spinner / Loading / ErrorBox / Empty / Modal / Donut / Sparkline / Stepper / Tabs / Field / PassScale`），图标在 `components/Icon.tsx`（按名字内联 SVG，新增图标往 `components/Icon.tsx` 的 `P` 映射里加；已有 `edit`、`user`、`book`、`map`、`review`、`papers` 等）。
+- 文案用简体中文；成绩报告配色遵循「通过/答对 = 青玉绿、错误/未通过 = 玫瑰红」，不要反过来。
+- 移动端适配断点：960px（侧边栏收起为顶栏 + 底部导航）、720px（单列；首页 720px 下 `overflow-x: clip`、CTA 纵向整行按钮，防止横向溢出）、640px（做题页顶栏隐藏试卷标题）、430px（答题卡按钮隐藏文字）。做题页答题卡在 960px 以下变为底部抽屉。
+- 移动端验收提示：无头 Edge 的 `--window-size` 最小约 492px，直接截 390px 会得到被裁切的假溢出；要验证真实 390px 排版请用 CDP `Emulation.setDeviceMetricsOverride`（可参考临时脚本 `/tmp/shot.mjs` 的做法：启动 `--remote-debugging-port` 后用 Node 原生 WebSocket 调用 `Page.captureScreenshot`）。
+
+## 修改时的注意事项
+
+- 前端类型 `src/types.ts` 与 `Presenter.php` / 控制器返回字段保持同步；改接口时两边一起改。
+- 运行 `npm run typecheck:web` 与 `npm run build:web` 确认类型与构建通过；后端改动后 `php apps/api/artisan route:list` 与核心接口冒烟（health / home / dashboard / 组卷→作答→交卷）；后台改动后跑 `AdminPanelTest`。
+- 不要把 API Key、数据库密码等真实密钥提交进仓库；`.env` 仅本地使用。
+- 不要在 `apps/web` 里引入 React Router；导航统一用 `next/link` 与 `next/navigation`。
+- 前台定位是考生工具：不要在前台新增 AI 配置、手动组卷、考纲编辑等管理类功能，这些属于 `/admin`。
+- 新增或修改任何读写 `attempts / papers / mistakes / kp_states` 的后端代码，必须先用 `Owner::scope()` / `Owner::apply()` / `Owner::ensure()` 处理归属，并补一条「他人 / 他访客看不到」的断言；前端新增需要身份的请求不要绕过 `api()`（否则不会带 token 与 guest id）。
+- 游客的定位是「先体验」：不要强制登录或弹窗拦截；只在登录页 / 注册页、个人中心 `guest-bar`、报告页 `guest-save` 与侧栏账号卡这几个位置推荐登录，文案强调「做题历史长期保存、针对薄弱点组卷、换设备接着学、自动合并本浏览器记录」。
+- 更细的项目计划、约定与进度见 `.agent/` 目录。

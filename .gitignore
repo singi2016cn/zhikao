@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Build & cache
+.next/
+*.tsbuildinfo
+.phpunit.result.cache
+
+# Storage & public generated assets
+apps/api/public/storage
+apps/api/public/hot
+apps/api/public/build
+apps/api/public/css/filament
+apps/api/public/js/filament
+apps/api/public/fonts/filament
+apps/api/storage/*.key
+apps/api/storage/logs/*.log
+
+# OS / IDE / tool local files
+.DS_Store
+.workbuddy/
+.idea/
+.vscode/
