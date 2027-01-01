@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Chapter;
 use App\Models\Exam;
 use App\Models\Paper;
 use App\Models\Question;
@@ -206,7 +205,7 @@ class Accounting2027UpgradeSeeder extends Seeder
                 $opts = [['key' => 'A', 'text' => '正确'], ['key' => 'B', 'text' => '错误']];
             } else {
                 if (! is_array($options) || count($options) < 3) {
-                    throw new \RuntimeException("Accounting2027UpgradeSeeder: 选项不足（第 ".($i + 1)." 题 {$stem}）");
+                    throw new \RuntimeException('Accounting2027UpgradeSeeder: 选项不足（第 '.($i + 1)." 题 {$stem}）");
                 }
                 $opts = [];
                 foreach (array_values($options) as $j => $text) {
@@ -218,13 +217,13 @@ class Accounting2027UpgradeSeeder extends Seeder
             $answer = array_values($answer);
             sort($answer);
             if ($answer === [] || array_diff($answer, $keys)) {
-                throw new \RuntimeException("Accounting2027UpgradeSeeder: 答案不在选项内（第 ".($i + 1)." 题 {$stem}）");
+                throw new \RuntimeException('Accounting2027UpgradeSeeder: 答案不在选项内（第 '.($i + 1)." 题 {$stem}）");
             }
             if ($type === 'single' && count($answer) !== 1) {
-                throw new \RuntimeException("Accounting2027UpgradeSeeder: 单选题答案不唯一（第 ".($i + 1)." 题 {$stem}）");
+                throw new \RuntimeException('Accounting2027UpgradeSeeder: 单选题答案不唯一（第 '.($i + 1)." 题 {$stem}）");
             }
             if ($type === 'multiple' && count($answer) < 2) {
-                throw new \RuntimeException("Accounting2027UpgradeSeeder: 多选题答案少于 2 个（第 ".($i + 1)." 题 {$stem}）");
+                throw new \RuntimeException('Accounting2027UpgradeSeeder: 多选题答案少于 2 个（第 '.($i + 1)." 题 {$stem}）");
             }
 
             $q = Question::create([

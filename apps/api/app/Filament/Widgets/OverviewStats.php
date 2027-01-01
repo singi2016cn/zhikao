@@ -7,8 +7,8 @@ use App\Models\Exam;
 use App\Models\KnowledgePoint;
 use App\Models\KpState;
 use App\Models\Mistake;
+use App\Models\Paper;
 use App\Models\Question;
-use App\Services\Ai\AiClient;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -26,7 +26,7 @@ class OverviewStats extends StatsOverviewWidget
         $examCount = Exam::count();
         $kpCount = KnowledgePoint::count();
         $questionCount = Question::count();
-        $paperCount = \App\Models\Paper::count();
+        $paperCount = Paper::count();
 
         $attemptCount = Attempt::count();
         $submittedCount = Attempt::where('status', 'submitted')->count();

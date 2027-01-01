@@ -5,21 +5,21 @@ namespace Tests\Feature;
 use App\Models\Attempt;
 use App\Models\Chapter;
 use App\Models\Exam;
-use App\Models\KpState;
 use App\Models\KnowledgePoint;
+use App\Models\KpState;
 use App\Models\Mistake;
 use App\Models\Paper;
 use App\Models\Question;
-use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
 
 /**
  * 前台账号与「匿名访客 + 登录合并」测试（需连接已迁移的 PostgreSQL 库，事务回滚不改数据）：
  *   DB_CONNECTION=pgsql DB_DATABASE=zhikao DB_USERNAME=zhikao DB_PASSWORD=zhikao DB_HOST=127.0.0.1 php artisan test --filter=AuthApiTest
  */
-class AuthApiTest extends \Tests\TestCase
+class AuthApiTest extends TestCase
 {
     use DatabaseTransactions;
 

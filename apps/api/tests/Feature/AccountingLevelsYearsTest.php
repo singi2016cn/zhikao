@@ -3,17 +3,19 @@
 namespace Tests\Feature;
 
 use App\Models\Exam;
+use App\Models\KnowledgePoint;
 use App\Models\Paper;
 use App\Models\Question;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
 
 /**
  * 会计等级细分（初级 / 中级 / 高级 / 注册会计师）与年份版本（默认最新年份，往年可搜索查看）测试。
  * 需连接已迁移并 seed 过的 PostgreSQL 库，事务回滚不影响演示数据：
  *   DB_CONNECTION=pgsql DB_DATABASE=zhikao DB_USERNAME=zhikao DB_PASSWORD=zhikao php artisan test --filter=AccountingLevelsYearsTest
  */
-class AccountingLevelsYearsTest extends \Tests\TestCase
+class AccountingLevelsYearsTest extends TestCase
 {
     use DatabaseTransactions;
 
@@ -94,7 +96,7 @@ class AccountingLevelsYearsTest extends \Tests\TestCase
                 $perKp[$kp->id] = ($perKp[$kp->id] ?? 0) + 1;
             }
         }
-        $this->assertSame(61, \App\Models\KnowledgePoint::where('exam_id', $exam->id)->count());
+        $this->assertSame(61, KnowledgePoint::where('exam_id', $exam->id)->count());
         foreach ($chapters as $chapter) {
             $this->assertNotEmpty($chapter->kps, "章节「{$chapter->name}」缺少知识点");
             foreach ($chapter->kps as $kp) {
@@ -125,7 +127,7 @@ class AccountingLevelsYearsTest extends \Tests\TestCase
             $this->assertSame([$y - 1, $y], $official->pluck('year')->unique()->sort()->values()->all());
 
             foreach ($official as $p) {
-                $this->assertSame(20 === $p['question_count'] || 30 === $p['question_count'], true);
+                $this->assertSame($p['question_count'] === 20 || $p['question_count'] === 30, true);
                 $expectedCount = $p['kind'] === 'diagnostic' ? 20 : 30;
                 $this->assertSame($expectedCount, $p['question_count'], "试卷 {$p['title']} 题量不符");
             }

@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Attempts\Schemas;
 
+use App\Filament\Resources\Papers\PaperResource;
 use App\Filament\Support\Options;
 use App\Models\Attempt;
 use App\Models\Question;
+use App\Models\User;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -22,13 +24,13 @@ class AttemptInfolist
                         TextEntry::make('paper.title')
                             ->label('试卷')
                             ->url(fn (Attempt $record) => $record->paper_id
-                                ? \App\Filament\Resources\Papers\PaperResource::getUrl('view', ['record' => $record->paper_id])
+                                ? PaperResource::getUrl('view', ['record' => $record->paper_id])
                                 : null),
                         TextEntry::make('learner')
                             ->label('作答者')
                             ->badge()
                             ->state(fn (Attempt $record) => $record->user_id
-                                ? ((\App\Models\User::whereKey($record->user_id)->value('name') ?? '用户 #'.$record->user_id).' · '.\App\Models\User::whereKey($record->user_id)->value('email'))
+                                ? ((User::whereKey($record->user_id)->value('name') ?? '用户 #'.$record->user_id).' · '.User::whereKey($record->user_id)->value('email'))
                                 : ($record->guest_id ? '游客（本浏览器匿名）' : '公共'))
                             ->color(fn (Attempt $record) => $record->user_id ? 'success' : 'gray'),
                         TextEntry::make('status')

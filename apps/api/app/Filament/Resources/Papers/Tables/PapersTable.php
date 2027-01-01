@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Papers\Tables;
 
+use App\Filament\Resources\Attempts\AttemptResource;
+use App\Filament\Resources\Papers\PaperResource;
 use App\Filament\Support\Options;
 use App\Models\Exam;
 use App\Models\Paper;
@@ -91,7 +93,7 @@ class PapersTable
                     ->label('作答记录')
                     ->icon('heroicon-o-clipboard-document-list')
                     ->color('gray')
-                    ->url(fn (Paper $record) => \App\Filament\Resources\Attempts\AttemptResource::getUrl('index', [
+                    ->url(fn (Paper $record) => AttemptResource::getUrl('index', [
                         'tableFilters' => ['paper_id' => ['value' => $record->id]],
                     ])),
                 DeleteAction::make(),
@@ -105,6 +107,6 @@ class PapersTable
 
     public static function urlFor(Paper $record): string
     {
-        return \App\Filament\Resources\Papers\PaperResource::getUrl('view', ['record' => $record]);
+        return PaperResource::getUrl('view', ['record' => $record]);
     }
 }

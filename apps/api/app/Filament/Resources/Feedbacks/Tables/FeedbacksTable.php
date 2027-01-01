@@ -55,7 +55,7 @@ class FeedbacksTable
                     ->label('提交人')
                     ->state(fn (Feedback $record) => $record->user
                         ? $record->user->name
-                        : ($record->guest_id ? '游客 ' . substr($record->guest_id, 0, 8) . '…' : '匿名'))
+                        : ($record->guest_id ? '游客 '.substr($record->guest_id, 0, 8).'…' : '匿名'))
                     ->limit(16)
                     ->toggleable(),
                 TextColumn::make('created_at')->label('提交时间')->dateTime('Y-m-d H:i')->sortable(),

@@ -10,14 +10,16 @@ use App\Models\KnowledgePoint;
 use App\Models\Paper;
 use App\Models\Question;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
 
 /**
  * 前台首页与动态组卷接口测试（需连接已迁移的 PostgreSQL 库，事务回滚不改数据）：
  *   DB_CONNECTION=pgsql DB_DATABASE=zhikao php artisan test --filter=UserHomeApiTest
  */
-class UserHomeApiTest extends \Tests\TestCase
+class UserHomeApiTest extends TestCase
 {
     use DatabaseTransactions;
 
@@ -173,7 +175,7 @@ class UserHomeApiTest extends \Tests\TestCase
         $qids = Question::where('exam_id', $exam->id)->limit(2)->pluck('id')->map(fn ($v) => (int) $v)->all();
 
         // 某位用户自己组的模拟卷即使已作答，也不应出现在公开的首页热门试卷里，也不应被其他访客看到
-        $ownerId = \App\Models\User::where('email', env('DEMO_EMAIL', 'demo@zhikao.local'))->value('id');
+        $ownerId = User::where('email', env('DEMO_EMAIL', 'demo@zhikao.local'))->value('id');
         $private = Paper::create([
             'user_id' => $ownerId,
             'exam_id' => $exam->id,

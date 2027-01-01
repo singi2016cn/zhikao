@@ -13,7 +13,6 @@ use App\Models\Chapter;
 use App\Models\DirectoryItem;
 use App\Models\Exam;
 use App\Models\KnowledgePoint;
-use App\Models\KpState;
 use App\Models\Paper;
 use App\Models\Question;
 use App\Models\Setting;
@@ -21,6 +20,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use Tests\TestCase;
 
 /**
  * 管理后台（/admin）功能测试。
@@ -29,7 +29,7 @@ use Livewire\Livewire;
  * 需要针对已完成迁移的 PostgreSQL 库运行：
  *   DB_CONNECTION=pgsql DB_DATABASE=zhikao php artisan test --filter=AdminPanelTest
  */
-class AdminPanelTest extends \Tests\TestCase
+class AdminPanelTest extends TestCase
 {
     use DatabaseTransactions;
 

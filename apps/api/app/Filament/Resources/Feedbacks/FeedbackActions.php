@@ -106,6 +106,6 @@ class FeedbackActions
 
         $base = rtrim((string) env('WEB_APP_URL', 'http://127.0.0.1:3000'), '/');
 
-        return $base . $path;
+        return $base.$path;
     }
 }

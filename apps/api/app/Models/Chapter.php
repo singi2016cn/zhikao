@@ -10,7 +10,18 @@ class Chapter extends Model
 {
     protected $guarded = [];
 
-    public function exam(): BelongsTo { return $this->belongsTo(Exam::class); }
-    public function kps(): HasMany { return $this->hasMany(KnowledgePoint::class)->orderBy('position')->orderBy('id'); }
-    public function questions(): HasMany { return $this->hasMany(Question::class); }
+    public function exam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class);
+    }
+
+    public function kps(): HasMany
+    {
+        return $this->hasMany(KnowledgePoint::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(Question::class);
+    }
 }

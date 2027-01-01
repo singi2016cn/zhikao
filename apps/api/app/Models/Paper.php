@@ -21,7 +21,18 @@ class Paper extends Model
         'year' => 'integer',
     ];
 
-    public function exam(): BelongsTo { return $this->belongsTo(Exam::class); }
-    public function attempts(): HasMany { return $this->hasMany(Attempt::class); }
-    public function latestAttempt(): HasOne { return $this->hasOne(Attempt::class)->latestOfMany(); }
+    public function exam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class);
+    }
+
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(Attempt::class);
+    }
+
+    public function latestAttempt(): HasOne
+    {
+        return $this->hasOne(Attempt::class)->latestOfMany();
+    }
 }

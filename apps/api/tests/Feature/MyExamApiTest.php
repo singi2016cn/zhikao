@@ -6,11 +6,12 @@ use App\Models\Exam;
 use App\Models\ExamInterest;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
 
 /**
  * 我的学习清单测试（事务回滚）：点击开始学习记录想学的考试，工作台只展示清单内考试。
  */
-class MyExamApiTest extends \Tests\TestCase
+class MyExamApiTest extends TestCase
 {
     use DatabaseTransactions;
 

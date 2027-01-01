@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\DirectoryItems\Tables;
 
 use App\Models\DirectoryItem;
+use App\Support\Directory;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -41,8 +42,8 @@ class DirectoryItemsTable
                     ->alignCenter()
                     ->badge()
                     ->formatStateUsing(fn ($state) => $state ? '#'.$state : '—')
-                    ->color(fn ($state) => $state && $state <= \App\Support\Directory::HOT_LIMIT ? 'danger' : 'gray')
-                    ->description(fn (DirectoryItem $record) => $record->popularity && $record->popularity <= \App\Support\Directory::HOT_LIMIT ? '热门' : null),
+                    ->color(fn ($state) => $state && $state <= Directory::HOT_LIMIT ? 'danger' : 'gray')
+                    ->description(fn (DirectoryItem $record) => $record->popularity && $record->popularity <= Directory::HOT_LIMIT ? '热门' : null),
                 TextColumn::make('exams_count')
                     ->label('已上线考试')
                     ->counts('exams')

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Learning\AttemptService;
 use App\Services\Learning\GradingService;
 use App\Services\Learning\PaperService;
+use App\Services\Learning\TargetingService;
 use App\Support\Owner;
 use App\Support\OwnerContext;
 use Illuminate\Database\Seeder;
@@ -55,8 +56,8 @@ class DemoActivitySeeder extends Seeder
         $this->doAttempt($paper1, $attempts, $grading, seed: 11, accuracy: 62, daysAgo: 4, durationSec: 1268, allowBlank: true);
 
         // 2) 2 天前：靶向强化卷（依据第一次的薄弱点自动生成）
-        $weak = app(\App\Services\Learning\TargetingService::class)->priorities($exam, 8);
-        $weights = app(\App\Services\Learning\TargetingService::class)->weightMap($weak);
+        $weak = app(TargetingService::class)->priorities($exam, 8);
+        $weights = app(TargetingService::class)->weightMap($weak);
         $counts2 = ['single' => 8, 'multiple' => 2, 'judge' => 1, 'short' => 0];
         $qs2 = $papers->orderQuestions($exam, $papers->pickFromBank($exam, $counts2, [
             'kp_ids' => array_column($weak, 'kp_id'),
@@ -91,8 +92,8 @@ class DemoActivitySeeder extends Seeder
         }
 
         // 4) 留一张待作答的靶向卷：下次点开就能直接练
-        $weak2 = app(\App\Services\Learning\TargetingService::class)->priorities($exam, 8);
-        $weights2 = app(\App\Services\Learning\TargetingService::class)->weightMap($weak2);
+        $weak2 = app(TargetingService::class)->priorities($exam, 8);
+        $weights2 = app(TargetingService::class)->weightMap($weak2);
         $counts4 = ['single' => 10, 'multiple' => 2, 'judge' => 2, 'short' => 0];
         $qs4 = $papers->orderQuestions($exam, $papers->pickFromBank($exam, $counts4, [
             'kp_ids' => array_column($weak2, 'kp_id'),

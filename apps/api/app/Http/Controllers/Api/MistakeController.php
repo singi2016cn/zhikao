@@ -4,9 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Exam;
-use App\Models\KpState;
 use App\Models\Mistake;
-use App\Services\Learning\TargetingService;
+use App\Services\Learning\LocalAnalyzer;
 use App\Support\Owner;
 use Illuminate\Http\Request;
 
@@ -30,7 +29,7 @@ class MistakeController extends Controller
                 'status' => $m->status,
                 'resolve_streak' => (int) $m->resolve_streak,
                 'error_type' => $m->error_type,
-                'error_type_label' => $m->error_type ? (\App\Services\Learning\LocalAnalyzer::ERROR_TYPES[$m->error_type] ?? $m->error_type) : null,
+                'error_type_label' => $m->error_type ? (LocalAnalyzer::ERROR_TYPES[$m->error_type] ?? $m->error_type) : null,
                 'note' => $m->note,
                 'last_wrong_at' => $m->last_wrong_at?->toIso8601String(),
                 'resolved_at' => $m->resolved_at?->toIso8601String(),

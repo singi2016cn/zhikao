@@ -67,6 +67,9 @@ jobs:
       - name: Composer validate
         run: composer validate --no-check-publish --strict
 
+      - name: Laravel Pint code style check
+        run: ./vendor/bin/pint --test
+
       - name: Prepare environment
         run: |
           cp .env.example .env

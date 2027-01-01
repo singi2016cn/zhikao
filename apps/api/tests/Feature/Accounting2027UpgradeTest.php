@@ -8,12 +8,13 @@ use App\Models\Paper;
 use App\Models\Question;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
 
 /**
  * 中级会计 / 高级会计 / 注册会计师 2027 年度大纲升级测试（事务回滚，不改演示数据）：
  *   DB_CONNECTION=pgsql DB_DATABASE=zhikao DB_USERNAME=zhikao DB_PASSWORD=zhikao php artisan test --filter=Accounting2027UpgradeTest
  */
-class Accounting2027UpgradeTest extends \Tests\TestCase
+class Accounting2027UpgradeTest extends TestCase
 {
     use DatabaseTransactions;
 

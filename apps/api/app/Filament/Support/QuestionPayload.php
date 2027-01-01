@@ -2,6 +2,9 @@
 
 namespace App\Filament\Support;
 
+use App\Models\Chapter;
+use App\Models\KnowledgePoint;
+
 /**
  * 题目数据规整：后台表单与 JSON 导入共用。
  */
@@ -163,6 +166,7 @@ class QuestionPayload
                 if ($text !== '') {
                     $options[] = ['key' => $key, 'text' => $text];
                 }
+
                 continue;
             }
         } else {
@@ -222,6 +226,7 @@ class QuestionPayload
         if (str_contains($text, ',') || str_contains($text, '，') || str_contains($text, '、') || str_contains($text, ';')) {
             return array_values(array_filter(array_map('trim', preg_split('/[,，、;；\s]+/u', $text)), fn ($v) => $v !== ''));
         }
+
         // "ACD" 这类连写，或单个字母
         return str_split($text);
     }
@@ -271,7 +276,7 @@ class QuestionPayload
 
         $ids = [];
         if ($names !== []) {
-            $ids = \App\Models\KnowledgePoint::query()
+            $ids = KnowledgePoint::query()
                 ->where('exam_id', $examId)
                 ->whereIn('name', $names)
                 ->pluck('id')
@@ -280,7 +285,7 @@ class QuestionPayload
 
         $explicit = $item['kp_ids'] ?? null;
         if (is_array($explicit) && $explicit !== []) {
-            $valid = \App\Models\KnowledgePoint::query()
+            $valid = KnowledgePoint::query()
                 ->where('exam_id', $examId)
                 ->whereIn('id', array_map('intval', $explicit))
                 ->pluck('id')
@@ -298,7 +303,7 @@ class QuestionPayload
             return null;
         }
 
-        $id = \App\Models\Chapter::query()
+        $id = Chapter::query()
             ->where('exam_id', $examId)
             ->where('name', $name)
             ->value('id');

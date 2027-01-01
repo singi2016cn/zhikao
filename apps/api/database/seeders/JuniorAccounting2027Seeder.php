@@ -357,7 +357,7 @@ class JuniorAccounting2027Seeder extends Seeder
             $this->assertStructureCoverage($exam);
 
             if ($this->command) {
-                $this->command->info('初级会计 2027 大纲升级完成：实际 19 章 / '.count(self::KP_SPECS)." 个知识点 / 题库共 ".Question::where('exam_id', $exam->id)->count()." 题（本次新增 {$inserted} 题）。");
+                $this->command->info('初级会计 2027 大纲升级完成：实际 19 章 / '.count(self::KP_SPECS).' 个知识点 / 题库共 '.Question::where('exam_id', $exam->id)->count()." 题（本次新增 {$inserted} 题）。");
             }
         });
 
@@ -473,10 +473,12 @@ class JuniorAccounting2027Seeder extends Seeder
                     foreach ($this->mapLegacyKp(self::OLD_KP_MAP[$oldName], $q->stem) as $target) {
                         $targets[] = $target;
                     }
+
                     continue;
                 }
                 if (isset(self::KP_SPECS[$oldName])) {
                     $targets[] = $oldName;
+
                     continue;
                 }
                 throw new \RuntimeException("JuniorAccounting2027Seeder: 旧知识点未配置迁移规则 [{$oldName}]（题目：{$q->stem}）");
@@ -562,7 +564,7 @@ class JuniorAccounting2027Seeder extends Seeder
                 $opts = [['key' => 'A', 'text' => '正确'], ['key' => 'B', 'text' => '错误']];
             } else {
                 if (! is_array($options) || count($options) < 3) {
-                    throw new \RuntimeException("JuniorAccounting2027Seeder: 选项不足（第 ".($i + 1)." 题 {$stem}）");
+                    throw new \RuntimeException('JuniorAccounting2027Seeder: 选项不足（第 '.($i + 1)." 题 {$stem}）");
                 }
                 $opts = [];
                 foreach (array_values($options) as $j => $text) {
@@ -574,13 +576,13 @@ class JuniorAccounting2027Seeder extends Seeder
             $answer = array_values($answer);
             sort($answer);
             if ($answer === [] || array_diff($answer, $keys)) {
-                throw new \RuntimeException("JuniorAccounting2027Seeder: 答案不在选项内（第 ".($i + 1)." 题 {$stem}）");
+                throw new \RuntimeException('JuniorAccounting2027Seeder: 答案不在选项内（第 '.($i + 1)." 题 {$stem}）");
             }
             if ($type === 'single' && count($answer) !== 1) {
-                throw new \RuntimeException("JuniorAccounting2027Seeder: 单选题答案不唯一（第 ".($i + 1)." 题 {$stem}）");
+                throw new \RuntimeException('JuniorAccounting2027Seeder: 单选题答案不唯一（第 '.($i + 1)." 题 {$stem}）");
             }
             if ($type === 'multiple' && count($answer) < 2) {
-                throw new \RuntimeException("JuniorAccounting2027Seeder: 多选题答案少于 2 个（第 ".($i + 1)." 题 {$stem}）");
+                throw new \RuntimeException('JuniorAccounting2027Seeder: 多选题答案少于 2 个（第 '.($i + 1)." 题 {$stem}）");
             }
 
             $q = Question::create([

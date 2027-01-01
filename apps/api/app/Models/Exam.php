@@ -17,12 +17,43 @@ class Exam extends Model
         'duration_min' => 'integer',
     ];
 
-    public function directoryItem(): BelongsTo { return $this->belongsTo(DirectoryItem::class); }
-    public function chapters(): HasMany { return $this->hasMany(Chapter::class)->orderBy('position')->orderBy('id'); }
-    public function knowledgePoints(): HasMany { return $this->hasMany(KnowledgePoint::class); }
-    public function questions(): HasMany { return $this->hasMany(Question::class); }
-    public function papers(): HasMany { return $this->hasMany(Paper::class); }
-    public function attempts(): HasMany { return $this->hasMany(Attempt::class); }
-    public function mistakes(): HasMany { return $this->hasMany(Mistake::class); }
-    public function kpStates(): HasMany { return $this->hasMany(KpState::class); }
+    public function directoryItem(): BelongsTo
+    {
+        return $this->belongsTo(DirectoryItem::class);
+    }
+
+    public function chapters(): HasMany
+    {
+        return $this->hasMany(Chapter::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function knowledgePoints(): HasMany
+    {
+        return $this->hasMany(KnowledgePoint::class);
+    }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(Question::class);
+    }
+
+    public function papers(): HasMany
+    {
+        return $this->hasMany(Paper::class);
+    }
+
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(Attempt::class);
+    }
+
+    public function mistakes(): HasMany
+    {
+        return $this->hasMany(Mistake::class);
+    }
+
+    public function kpStates(): HasMany
+    {
+        return $this->hasMany(KpState::class);
+    }
 }

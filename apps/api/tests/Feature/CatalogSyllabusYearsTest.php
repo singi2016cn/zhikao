@@ -8,12 +8,13 @@ use App\Models\Paper;
 use App\Models\Question;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
 
 /**
  * 全部职业资格考试 2027 / 2026 双年份版本与第一批实际大纲章节测试（事务回滚）：
  *   DB_CONNECTION=pgsql DB_DATABASE=zhikao DB_USERNAME=zhikao DB_PASSWORD=zhikao DB_HOST=127.0.0.1 php artisan test --filter=CatalogSyllabusYearsTest
  */
-class CatalogSyllabusYearsTest extends \Tests\TestCase
+class CatalogSyllabusYearsTest extends TestCase
 {
     use DatabaseTransactions;
 

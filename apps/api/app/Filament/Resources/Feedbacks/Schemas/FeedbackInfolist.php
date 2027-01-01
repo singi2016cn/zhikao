@@ -40,7 +40,7 @@ class FeedbackInfolist
                                     return "{$record->user->name}（{$record->user->email}）";
                                 }
 
-                                return $record->guest_id ? '浏览器游客 · ' . $record->guest_id : '匿名请求';
+                                return $record->guest_id ? '浏览器游客 · '.$record->guest_id : '匿名请求';
                             })
                             ->columnSpanFull(),
                         TextEntry::make('contact')->label('联系方式')->placeholder('未填写')->copyable(),
@@ -85,7 +85,7 @@ class FeedbackInfolist
                         TextEntry::make('context_title')->label('页面标题')->state(fn (Feedback $record) => $record->context['title'] ?? '—'),
                         TextEntry::make('context_exam')
                             ->label('当前考试')
-                            ->state(fn (Feedback $record) => ($record->context['exam_name'] ?? null) ?: (($record->context['exam_id'] ?? null) ? '考试 #' . $record->context['exam_id'] : '—')),
+                            ->state(fn (Feedback $record) => ($record->context['exam_name'] ?? null) ?: (($record->context['exam_id'] ?? null) ? '考试 #'.$record->context['exam_id'] : '—')),
                         TextEntry::make('context_theme')
                             ->label('主题')
                             ->state(fn (Feedback $record) => match ($record->context['theme'] ?? '') {
@@ -95,7 +95,7 @@ class FeedbackInfolist
                             }),
                         TextEntry::make('context_screen')
                             ->label('屏幕 / 视口')
-                            ->state(fn (Feedback $record) => trim(($record->context['screen'] ?? '') . ' / ' . ($record->context['viewport'] ?? ''), ' /') ?: '—'),
+                            ->state(fn (Feedback $record) => trim(($record->context['screen'] ?? '').' / '.($record->context['viewport'] ?? ''), ' /') ?: '—'),
                         TextEntry::make('context_ua')
                             ->label('浏览器 UA')
                             ->state(fn (Feedback $record) => $record->context['user_agent'] ?? '—')
@@ -103,7 +103,7 @@ class FeedbackInfolist
                             ->columnSpan(2),
                         TextEntry::make('context_timezone')
                             ->label('时区 / 客户端时间')
-                            ->state(fn (Feedback $record) => trim(($record->context['timezone'] ?? '') . ' ' . ($record->context['client_time'] ?? '')) ?: '—'),
+                            ->state(fn (Feedback $record) => trim(($record->context['timezone'] ?? '').' '.($record->context['client_time'] ?? '')) ?: '—'),
                         TextEntry::make('context_server_time')
                             ->label('服务端接收时间')
                             ->state(fn (Feedback $record) => $record->context['server_time'] ?? '—'),
@@ -132,13 +132,13 @@ class FeedbackInfolist
                 continue;
             }
             $url = e(Storage::disk('public')->url($path));
-            $tag = $i === 0 ? '自动截图' : '截图 #' . ($i + 1);
+            $tag = $i === 0 ? '自动截图' : '截图 #'.($i + 1);
             $html .= '<div style="display:flex;flex-direction:column;gap:6px;align-items:center">'
-                . '<a href="' . $url . '" target="_blank" rel="noopener" style="display:block;border:1px solid rgba(128,128,128,.25);border-radius:10px;overflow:hidden;background:#fff">'
-                . '<img src="' . $url . '" alt="' . $tag . '" style="max-width:280px;max-height:180px;display:block;object-fit:contain" />'
-                . '</a>'
-                . '<small style="opacity:.75">' . e($tag) . '</small>'
-                . '</div>';
+                .'<a href="'.$url.'" target="_blank" rel="noopener" style="display:block;border:1px solid rgba(128,128,128,.25);border-radius:10px;overflow:hidden;background:#fff">'
+                .'<img src="'.$url.'" alt="'.$tag.'" style="max-width:280px;max-height:180px;display:block;object-fit:contain" />'
+                .'</a>'
+                .'<small style="opacity:.75">'.e($tag).'</small>'
+                .'</div>';
         }
         $html .= '</div>';
 
@@ -154,6 +154,6 @@ class FeedbackInfolist
 
         $text = implode("\n\n", array_map(fn ($e) => is_scalar($e) ? (string) $e : json_encode($e, JSON_UNESCAPED_UNICODE), $errors));
 
-        return '<pre style="margin:0;padding:12px;border-radius:8px;background:rgba(184,59,42,.08);font-size:12px;white-space:pre-wrap;word-break:break-all">' . e($text) . '</pre>';
+        return '<pre style="margin:0;padding:12px;border-radius:8px;background:rgba(184,59,42,.08);font-size:12px;white-space:pre-wrap;word-break:break-all">'.e($text).'</pre>';
     }
 }

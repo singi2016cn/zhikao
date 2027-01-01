@@ -7,15 +7,18 @@
  *   npm run release -- --message "feat: 本次改动说明"
  *   npm run release -- --bump minor --message "feat: ..."
  *   npm run release -- --version 2.0.0 --message "..."
- *   npm run release -- --build                       # 额外执行 next build
- *   npm run release -- --skip-tests                  # 仅紧急情况跳过测试
+ *   npm run release -- --skip-tests                  # 仅紧急情况跳过全部门禁检查
  *
- * 流程：
- *   1. 运行后端全量测试（apps/api，自动读取 apps/api/.env 的 PostgreSQL 连接）
- *   2. 运行前端 TypeScript 类型检查（--build 时再跑 next build）
- *   3. 按最新 tag 计算版本并写回根 package.json
- *   4. git add -A → git commit → git tag -a vX.Y.Z
- *   5. git push --atomic 推送当前分支与 tag 到 origin
+ * 流程（本地门禁与 GitHub Actions「backend-check / frontend-check」保持一致）：
+ *   1. 后端 PHP 语法检查（php -l）
+ *   2. 后端 Composer 配置校验（composer validate --strict）
+ *   3. 后端 Laravel Pint 代码风格检查（pint --test）
+ *   4. 后端全量测试（apps/api，自动读取 apps/api/.env 的 PostgreSQL 连接）
+ *   5. 前端 TypeScript 类型检查（tsc --noEmit）
+ *   6. 前端生产构建（next build）
+ *   7. 按最新 tag 计算版本并写回根 package.json
+ *   8. git add -A → git commit → git tag -a vX.Y.Z
+ *   9. git push --atomic 推送当前分支与 tag 到 origin
  *
  * 任一步失败立即中止，不会产生半成品提交或标签。
  */
@@ -36,11 +39,10 @@ function fail(msg) {
 }
 
 function parseArgs(argv) {
-  const opts = { bump: 'patch', version: null, message: null, build: false, skipTests: false };
+  const opts = { bump: 'patch', version: null, message: null, skipTests: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--build') opts.build = true;
-    else if (arg === '--skip-tests') opts.skipTests = true;
+    if (arg === '--skip-tests') opts.skipTests = true;
     else if (arg.startsWith('--bump=')) opts.bump = arg.slice('--bump='.length);
     else if (arg === '--bump') opts.bump = argv[++i];
     else if (arg.startsWith('--version=')) opts.version = arg.slice('--version='.length);
@@ -123,32 +125,53 @@ function formatSemver(v) {
   return `${v.major}.${v.minor}.${v.patch}${v.pre ? `-${v.pre}` : ''}`;
 }
 
-function runTests(opts) {
+function runChecks(opts) {
   if (opts.skipTests) {
-    log('1/5', '已跳过测试（--skip-tests）');
+    log('检查', '已跳过全部门禁检查（--skip-tests）');
     return;
   }
-  log('1/5', '运行后端全量测试（php artisan test，PostgreSQL 事务回滚）');
+  const apiDir = join(ROOT, 'apps/api');
+
+  log('检查 1/6', '后端 PHP 语法检查（php -l）');
   try {
-    run('php', ['artisan', 'test'], { cwd: join(ROOT, 'apps/api'), env: backendTestEnv() });
+    run('sh', ['-c', "find app database routes tests config -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null"], { cwd: apiDir });
+  } catch (e) {
+    fail(`后端 PHP 语法检查未通过，已中止发布：${e.message}`);
+  }
+
+  log('检查 2/6', '后端 Composer 配置校验（composer validate --strict）');
+  try {
+    run('composer', ['validate', '--no-check-publish', '--strict'], { cwd: apiDir });
+  } catch (e) {
+    fail(`Composer 配置校验未通过，已中止发布：${e.message}`);
+  }
+
+  log('检查 3/6', '后端 Laravel Pint 代码风格检查（pint --test）');
+  try {
+    run('php', ['vendor/bin/pint', '--test'], { cwd: apiDir });
+  } catch (e) {
+    fail(`Laravel Pint 代码风格检查未通过，已中止发布（可先执行 npm run format:api 自动修复）：${e.message}`);
+  }
+
+  log('检查 4/6', '后端全量测试（php artisan test，PostgreSQL 事务回滚）');
+  try {
+    run('php', ['artisan', 'test'], { cwd: apiDir, env: backendTestEnv() });
   } catch (e) {
     fail(`后端测试未通过，已中止发布：${e.message}`);
   }
 
-  log('2/5', '运行前端类型检查（tsc --noEmit）');
+  log('检查 5/6', '前端类型检查（tsc --noEmit）');
   try {
     run('npm', ['run', 'typecheck:web']);
   } catch (e) {
     fail(`前端类型检查未通过，已中止发布：${e.message}`);
   }
 
-  if (opts.build) {
-    log('2.5/5', '运行前端生产构建（next build）');
-    try {
-      run('npm', ['run', 'build:web']);
-    } catch (e) {
-      fail(`前端构建未通过，已中止发布：${e.message}`);
-    }
+  log('检查 6/6', '前端生产构建（next build）');
+  try {
+    run('npm', ['run', 'build:web']);
+  } catch (e) {
+    fail(`前端构建未通过，已中止发布：${e.message}`);
   }
 }
 
@@ -186,9 +209,9 @@ function main() {
   const opts = parseArgs(process.argv.slice(2));
 
   try {
-    runTests(opts);
+    runChecks(opts);
 
-    log('3/5', '计算版本号并更新 package.json');
+    log('发布 1/3', '计算版本号并更新 package.json');
     const { version, pkgPath, pkg } = resolveNextVersion(opts);
     const tag = `v${version}`;
     if (capture('git', ['tag', '--list', tag])) fail(`tag ${tag} 已存在`);
@@ -205,11 +228,11 @@ function main() {
     if (!hasStaged) fail('没有可提交的改动');
 
     const message = opts.message || `chore(release): ${tag}`;
-    log('4/5', `提交并打 tag ${tag}（${message}）`);
+    log('发布 2/3', `提交并打 tag ${tag}（${message}）`);
     run('git', ['commit', '-m', message]);
     run('git', ['tag', '-a', tag, '-m', `Release ${tag}`]);
 
-    log('5/5', `原子推送 ${branch} 与 ${tag} 到 origin`);
+    log('发布 3/3', `原子推送 ${branch} 与 ${tag} 到 origin`);
     run('git', ['push', '--atomic', 'origin', `HEAD:refs/heads/${branch}`, `refs/tags/${tag}`]);
 
     const hash = capture('git', ['rev-parse', '--short', 'HEAD']);

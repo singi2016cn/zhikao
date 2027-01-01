@@ -66,7 +66,9 @@ npm run build:web      # next build
 npm run migrate        # php artisan migrate
 npm run seed           # php artisan db:seed
 npm run fresh          # migrate:fresh --seed（重置演示数据）
-npm run release        # 一键发布：全量测试+类型检查 → 升版本 → commit → tag vX.Y.Z → 原子推送 GitHub（支持 --message / --bump / --build）
+npm run lint:api       # Laravel Pint 代码风格检查（pint --test，与 CI 门禁一致）
+npm run format:api     # Laravel Pint 自动修复代码风格（pint）
+npm run release        # 一键发布：本地门禁检查（语法/Composer/Pint/后端测试/前端类型检查/前端构建）→ 升版本 → commit → tag vX.Y.Z → 原子推送 GitHub（支持 --message / --bump）
 
 # 后端测试（直连 zhikao 库 + DatabaseTransactions 回滚；zhikao 角色无 createdb 权限）
 cd apps/api && DB_CONNECTION=pgsql DB_DATABASE=zhikao DB_USERNAME=zhikao DB_PASSWORD=zhikao DB_HOST=127.0.0.1 \
@@ -188,8 +190,9 @@ cd apps/api && DB_CONNECTION=pgsql DB_DATABASE=zhikao DB_USERNAME=zhikao DB_PASS
 ## 修改时的注意事项
 
 - 前端类型 `src/types.ts` 与 `Presenter.php` / 控制器返回字段保持同步；改接口时两边一起改。
+- **本地提交前必须按 CI 门禁标准自检**（与 `.github/workflows/deploy.yml` 的 `backend-check` / `frontend-check` 保持一致）：后端 PHP 语法检查（`php -l`）、`composer validate --no-check-publish --strict`、`./vendor/bin/pint --test`（代码风格，自动修复用 `npm run format:api`）、后端全量 `php artisan test`；前端 `npm run typecheck:web` 与 `npm run build:web`。`npm run release` 已内置上述全部检查，任一步失败即中止，不会产生提交与 tag。
 - 运行 `npm run typecheck:web` 与 `npm run build:web` 确认类型与构建通过；后端改动后 `php apps/api/artisan route:list` 与核心接口冒烟（health / home / dashboard / 组卷→作答→交卷）；后台改动后跑 `AdminPanelTest`。
-- **每次完成修改且测试通过后自动发布**（用户已授权自动提交与打 tag）：运行 `npm run release -- --message "<本次改动摘要>"`。脚本 `scripts/release.mjs` 会依次执行后端全量 `php artisan test`（自动读取 `apps/api/.env` 的 PostgreSQL 连接）与前端 `typecheck:web`，任一失败立即中止且不产生提交/标签；通过后按最新 `v*` tag 递增版本（首次发布用根 `package.json` 当前版本即 `v1.0.0`，之后默认 patch，可用 `--bump minor|major` 或 `--version x.y.z`），写回 `package.json`，`git add -A` → `git commit` → annotated tag `vX.Y.Z` → `git push --atomic origin HEAD:refs/heads/<branch> refs/tags/vX.Y.Z`。除非用户明确要求不要提交，否则不要只留本地改动；不要用 `--skip-tests` 跳过测试。
+- **每次完成修改且测试通过后自动发布**（用户已授权自动提交与打 tag）：运行 `npm run release -- --message "<本次改动摘要>"`。脚本 `scripts/release.mjs` 会依次执行后端语法检查、`composer validate`、`pint --test`、后端全量 `php artisan test`（自动读取 `apps/api/.env` 的 PostgreSQL 连接）、前端 `typecheck:web` 与 `build:web`，任一失败立即中止且不产生提交/标签；通过后按最新 `v*` tag 递增版本（首次发布用根 `package.json` 当前版本即 `v1.0.0`，之后默认 patch，可用 `--bump minor|major` 或 `--version x.y.z`），写回 `package.json`，`git add -A` → `git commit` → annotated tag `vX.Y.Z` → `git push --atomic origin HEAD:refs/heads/<branch> refs/tags/vX.Y.Z`。除非用户明确要求不要提交，否则不要只留本地改动；不要用 `--skip-tests` 跳过测试。
 - 不要把 API Key、数据库密码等真实密钥提交进仓库；`.env` 仅本地使用。
 - 不要在 `apps/web` 里引入 React Router；导航统一用 `next/link` 与 `next/navigation`。
 - 前台定位是考生工具：不要在前台新增 AI 配置、手动组卷、考纲编辑等管理类功能，这些属于 `/admin`。

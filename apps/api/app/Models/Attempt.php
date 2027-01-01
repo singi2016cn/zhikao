@@ -22,6 +22,13 @@ class Attempt extends Model
         'duration_sec' => 'integer',
     ];
 
-    public function paper(): BelongsTo { return $this->belongsTo(Paper::class); }
-    public function exam(): BelongsTo { return $this->belongsTo(Exam::class); }
+    public function paper(): BelongsTo
+    {
+        return $this->belongsTo(Paper::class);
+    }
+
+    public function exam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class);
+    }
 }

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Chapter;
 use App\Models\DirectoryItem;
 use App\Models\Exam;
 use App\Models\KnowledgePoint;
@@ -14,12 +13,13 @@ use Database\Seeders\CatalogExamSeeder;
 use Database\Seeders\DirectorySeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
 
 /**
  * 职业资格目录热度排名与按热度上线的考试档案测试（需连接已迁移并 seed 过的 PostgreSQL 库，事务回滚不改数据）：
  *   DB_CONNECTION=pgsql DB_DATABASE=zhikao php artisan test --filter=CatalogExamProfilesTest
  */
-class CatalogExamProfilesTest extends \Tests\TestCase
+class CatalogExamProfilesTest extends TestCase
 {
     use DatabaseTransactions;
 

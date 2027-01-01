@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Attempts\Tables;
 
+use App\Filament\Resources\Papers\PaperResource;
 use App\Filament\Support\Options;
 use App\Models\Attempt;
 use App\Models\Exam;
@@ -89,7 +90,7 @@ class AttemptsTable
                     ->label('试卷')
                     ->icon('heroicon-o-document-text')
                     ->color('gray')
-                    ->url(fn (Attempt $record) => \App\Filament\Resources\Papers\PaperResource::getUrl('view', ['record' => $record->paper_id])),
+                    ->url(fn (Attempt $record) => PaperResource::getUrl('view', ['record' => $record->paper_id])),
                 DeleteAction::make(),
             ])
             ->toolbarActions([

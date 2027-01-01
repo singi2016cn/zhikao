@@ -8,14 +8,16 @@ use App\Models\Feedback;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\TestCase;
 
 /**
  * 用户反馈（前台提交 → 本地库存储 → 管理后台查看 / 状态流转）测试：
  *   DB_CONNECTION=pgsql DB_DATABASE=zhikao DB_USERNAME=zhikao DB_PASSWORD=zhikao DB_HOST=127.0.0.1 php artisan test --filter=FeedbackApiTest
  */
-class FeedbackApiTest extends \Tests\TestCase
+class FeedbackApiTest extends TestCase
 {
     use DatabaseTransactions;
 
@@ -23,7 +25,7 @@ class FeedbackApiTest extends \Tests\TestCase
     {
         parent::setUp();
 
-        if (config('database.default') !== 'pgsql' || ! \Illuminate\Support\Facades\Schema::hasTable('feedbacks')) {
+        if (config('database.default') !== 'pgsql' || ! Schema::hasTable('feedbacks')) {
             $this->markTestSkipped('请使用已迁移的 PostgreSQL 库运行本测试。');
         }
 
@@ -80,7 +82,7 @@ class FeedbackApiTest extends \Tests\TestCase
     {
         $user = User::create([
             'name' => '反馈用户',
-            'email' => 'feedback-user-' . uniqid() . '@zhikao.local',
+            'email' => 'feedback-user-'.uniqid().'@zhikao.local',
             'password' => 'secret-password',
             'is_admin' => false,
         ]);
@@ -90,7 +92,7 @@ class FeedbackApiTest extends \Tests\TestCase
             'type' => 'suggestion',
             'description' => '希望错题本能按章节筛选',
         ]), [
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'X-Guest-Id' => 'should-not-override-user',
         ]);
 
@@ -117,7 +119,7 @@ class FeedbackApiTest extends \Tests\TestCase
     {
         $admin = User::create([
             'name' => '管理员',
-            'email' => 'fb-admin-' . uniqid() . '@zhikao.local',
+            'email' => 'fb-admin-'.uniqid().'@zhikao.local',
             'password' => 'secret-password',
             'is_admin' => true,
         ]);

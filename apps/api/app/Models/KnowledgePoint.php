@@ -12,8 +12,16 @@ class KnowledgePoint extends Model
 
     protected $casts = ['importance' => 'integer'];
 
-    public function exam(): BelongsTo { return $this->belongsTo(Exam::class); }
-    public function chapter(): BelongsTo { return $this->belongsTo(Chapter::class); }
+    public function exam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class);
+    }
+
+    public function chapter(): BelongsTo
+    {
+        return $this->belongsTo(Chapter::class);
+    }
+
     public function questions(): BelongsToMany
     {
         return $this->belongsToMany(Question::class, 'question_knowledge_point', 'knowledge_point_id', 'question_id');

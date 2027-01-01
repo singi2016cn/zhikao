@@ -10,12 +10,13 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use Tests\TestCase;
 
 /**
  * 考试分类介绍、最近一场考试信息与邮箱订阅测试（事务回滚）：
  *   DB_CONNECTION=pgsql DB_DATABASE=zhikao DB_USERNAME=zhikao DB_PASSWORD=zhikao DB_HOST=127.0.0.1 php artisan test --filter=SubscriptionApiTest
  */
-class SubscriptionApiTest extends \Tests\TestCase
+class SubscriptionApiTest extends TestCase
 {
     use DatabaseTransactions;
 

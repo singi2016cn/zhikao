@@ -48,7 +48,7 @@ class FeedbackController extends Controller
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $file) {
                 if ($file && $file->isValid()) {
-                    $paths[] = $file->store('feedbacks/' . now()->format('Ym'), 'public');
+                    $paths[] = $file->store('feedbacks/'.now()->format('Ym'), 'public');
                 }
             }
         }

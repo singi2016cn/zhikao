@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class DirectoryItem extends Model
 {
     public const TRACK_TECH = 'tech';
+
     public const TRACK_SKILL = 'skill';
 
     public const TRACKS = [
@@ -19,6 +20,7 @@ class DirectoryItem extends Model
     ];
 
     public const TYPE_ADMISSION = 'admission';
+
     public const TYPE_EVALUATION = 'evaluation';
 
     public const TYPES = [

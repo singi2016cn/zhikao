@@ -19,6 +19,13 @@ class KpState extends Model
         'last_practiced_at' => 'datetime',
     ];
 
-    public function knowledgePoint(): BelongsTo { return $this->belongsTo(KnowledgePoint::class); }
-    public function exam(): BelongsTo { return $this->belongsTo(Exam::class); }
+    public function knowledgePoint(): BelongsTo
+    {
+        return $this->belongsTo(KnowledgePoint::class);
+    }
+
+    public function exam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class);
+    }
 }

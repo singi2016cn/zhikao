@@ -19,8 +19,16 @@ class Question extends Model
         'last_used_at' => 'datetime',
     ];
 
-    public function exam(): BelongsTo { return $this->belongsTo(Exam::class); }
-    public function chapter(): BelongsTo { return $this->belongsTo(Chapter::class); }
+    public function exam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class);
+    }
+
+    public function chapter(): BelongsTo
+    {
+        return $this->belongsTo(Chapter::class);
+    }
+
     public function knowledgePoints(): BelongsToMany
     {
         return $this->belongsToMany(KnowledgePoint::class, 'question_knowledge_point', 'question_id', 'knowledge_point_id');
