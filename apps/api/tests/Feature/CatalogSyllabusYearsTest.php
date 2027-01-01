@@ -40,6 +40,19 @@ class CatalogSyllabusYearsTest extends \Tests\TestCase
         '演出经纪人员资格' => 8,
     ];
 
+    private const BATCH3_CHAPTER_COUNTS = [
+        '船员资格' => 7,
+        '执业兽医资格考试' => 9,
+        '注册验船师' => 7,
+        '新闻记者职业资格' => 9,
+        '广播电视播音员主持人资格' => 8,
+        '注册测绘师' => 8,
+        '注册核安全工程师' => 9,
+        '注册计量师' => 8,
+        '特种设备检验检测人员资格' => 9,
+        '勘察设计注册工程师' => 8,
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -95,7 +108,7 @@ class CatalogSyllabusYearsTest extends \Tests\TestCase
 
     public function test_batch1_exams_follow_actual_syllabus_chapter_structure(): void
     {
-        foreach (self::BATCH1_CHAPTER_COUNTS + self::BATCH2_CHAPTER_COUNTS as $name => $expectedCount) {
+        foreach (self::BATCH1_CHAPTER_COUNTS + self::BATCH2_CHAPTER_COUNTS + self::BATCH3_CHAPTER_COUNTS as $name => $expectedCount) {
             $exam = Exam::where('name', $name)->first();
             $this->assertNotNull($exam, "{$name} 未上线");
 
