@@ -91,6 +91,19 @@ class CatalogSyllabusYearsTest extends \Tests\TestCase
         '养老服务师' => 8,
     ];
 
+    private const BATCH7_CHAPTER_COUNTS = [
+        '消防设施操作员' => 9,
+        '特种作业人员' => 9,
+        '安全保护服务人员' => 7,
+        '特种设备安全管理和作业人员' => 9,
+        '建筑施工特种作业人员' => 8,
+        '健身和娱乐场所服务人员' => 9,
+        '消防和应急救援人员' => 9,
+        '航空运输服务人员' => 9,
+        '道路运输从业人员' => 8,
+        '危险货物、化学品运输从业人员' => 9,
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -146,7 +159,7 @@ class CatalogSyllabusYearsTest extends \Tests\TestCase
 
     public function test_batch1_exams_follow_actual_syllabus_chapter_structure(): void
     {
-        foreach (self::BATCH1_CHAPTER_COUNTS + self::BATCH2_CHAPTER_COUNTS + self::BATCH3_CHAPTER_COUNTS + self::BATCH4_CHAPTER_COUNTS + self::BATCH5_CHAPTER_COUNTS + self::BATCH6_CHAPTER_COUNTS as $name => $expectedCount) {
+        foreach (self::BATCH1_CHAPTER_COUNTS + self::BATCH2_CHAPTER_COUNTS + self::BATCH3_CHAPTER_COUNTS + self::BATCH4_CHAPTER_COUNTS + self::BATCH5_CHAPTER_COUNTS + self::BATCH6_CHAPTER_COUNTS + self::BATCH7_CHAPTER_COUNTS as $name => $expectedCount) {
             $exam = Exam::where('name', $name)->first();
             $this->assertNotNull($exam, "{$name} 未上线");
 
