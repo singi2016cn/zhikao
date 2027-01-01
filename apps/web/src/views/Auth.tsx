@@ -18,9 +18,6 @@ const BENEFITS = [
   { icon: 'layers', title: '换设备接着学', desc: '登录同一账号，手机和电脑上的进度保持一致' },
 ]
 
-const DEMO_EMAIL = 'demo@zhikao.local'
-const DEMO_PASSWORD = 'zhikao123456'
-
 function safeNext(raw: string | null): string {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return '/center'
   return raw
@@ -89,12 +86,6 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       setError(errMsg(err))
       setBusy(false)
     }
-  }
-
-  const fillDemo = () => {
-    setEmail(DEMO_EMAIL)
-    setPassword(DEMO_PASSWORD)
-    setError(null)
   }
 
   return (
@@ -253,22 +244,6 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
             <span>记录只保存在本浏览器</span>
           </div>
 
-          {isLogin && (
-            <div className="auth-demo">
-              <div className="auth-demo-row">
-                <b>想先看看完整的学习记录？</b>
-                <button type="button" className="link" onClick={fillDemo}>
-                  填入演示账号
-                </button>
-              </div>
-              <div className="auth-demo-creds">
-                <code>{DEMO_EMAIL}</code>
-                <span>/</span>
-                <code>{DEMO_PASSWORD}</code>
-              </div>
-              <small>演示账号里有 4 份作答、掌握度与错题本；登录时会把你在这个浏览器里的游客进度一并合并进去。</small>
-            </div>
-          )}
         </section>
       </main>
 

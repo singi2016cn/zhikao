@@ -7041,55 +7041,6 @@ a.weak-main:hover .weak-name {
 .auth-guest .link {
   font-size: 13px;
 }
-.auth-demo {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  border: 1px dashed var(--border-strong);
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--ink-2);
-}
-.auth-demo-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.auth-demo b {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.auth-demo-creds {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  color: var(--ink-3);
-}
-.auth-demo code {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: var(--surface-3);
-  color: var(--ink);
-  white-space: nowrap;
-}
-.auth-demo small {
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: var(--ink-3);
-}
-.auth-demo .link {
-  font-size: 12px;
-  flex: none;
-}
 .auth-foot {
   padding: 0 20px 26px;
   text-align: center;
