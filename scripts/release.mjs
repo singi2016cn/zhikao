@@ -20,7 +20,8 @@
  *   8. 按最新 tag 计算版本并写回根 package.json
  *   9. 从 main 新建功能分支 feature-vX.Y.Z（禁止直接向 main 提交）
  *   10. 在功能分支上 git add -A → git commit → 推送 feature-vX.Y.Z 到 origin
- *   11. 切回 main 合并 feature-vX.Y.Z（--no-ff）→ 打 tag vX.Y.Z → 原子推送 main 与 tag
+ *   11. gh pr create 创建合并到 main 的 PR → 等待 GitHub Actions 检查全部通过
+ *   12. gh pr merge 合并 PR（main 已开启分支保护，必须走 PR）→ 拉取 main → 打 tag vX.Y.Z → 推送 tag
  *
  * 任一步失败立即中止，不会产生半成品提交或标签。
  */
@@ -215,13 +216,83 @@ function resolveNextVersion(opts) {
   return { version: formatSemver(bumpVersion(base, opts.bump)), pkgPath, pkg };
 }
 
+function sleepSeconds(sec) {
+  spawnSync('sleep', [String(sec)], { cwd: ROOT });
+}
+
+function findOrCreatePr(featureBranch, tag, message) {
+  const existing = spawnSync('gh', ['pr', 'view', featureBranch, '--json', 'number,url,state'], { cwd: ROOT, encoding: 'utf8' });
+  if (existing.status === 0 && (existing.stdout || '').trim().startsWith('{')) {
+    const pr = JSON.parse(existing.stdout);
+    if (pr.state === 'OPEN') return { number: pr.number, url: pr.url };
+    fail(`分支 ${featureBranch} 已存在状态为 ${pr.state} 的 PR（${pr.url}），请先处理后再发布`);
+  }
+
+  const body = [
+    `自动发布 ${tag}：${message}`,
+    '',
+    '- 本地门禁已通过：语法检查 / Composer 校验 / Pint / 后端全量测试 / ESLint / Prettier / 类型检查 / 生产构建',
+    '- 等待 GitHub Actions 检查全部通过后由脚本自动合并到 main，并打 tag 推送',
+  ].join('\n');
+
+  const created = spawnSync('gh', ['pr', 'create', '--base', 'main', '--head', featureBranch, '--title', message, '--body', body], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  if (created.status !== 0) {
+    throw new Error(`创建 PR 失败：${(created.stderr || created.stdout || '').trim()}`);
+  }
+  const url = (created.stdout || '').trim().split(/\s+/).find((s) => s.startsWith('http')) || '';
+  const num = Number((url.match(/\/pull\/(\d+)/) || [])[1]);
+  if (!num) throw new Error(`无法解析 PR 编号：${url}`);
+  return { number: num, url };
+}
+
+function waitForPrChecks(pr) {
+  const failed = new Set(['fail']);
+  const passed = new Set(['pass', 'skipping']);
+  let announced = false;
+
+  for (let i = 0; i < 80; i++) {
+    const res = spawnSync('gh', ['pr', 'checks', String(pr.number), '--json', 'name,bucket'], { cwd: ROOT, encoding: 'utf8' });
+    const out = (res.stdout || '').trim();
+    if (out.startsWith('[')) {
+      let checks = [];
+      try {
+        checks = JSON.parse(out);
+      } catch {
+        checks = [];
+      }
+      const bad = checks.filter((c) => failed.has(c.bucket));
+      if (bad.length > 0) {
+        throw new Error(`PR #${pr.number} 检查未通过：${bad.map((c) => c.name).join('、')}（${pr.url}）`);
+      }
+      if (checks.length > 0 && checks.every((c) => passed.has(c.bucket))) {
+        log('发布 4/6', `PR #${pr.number} 检查全部通过（${checks.map((c) => c.name).join('、')}）`);
+        return;
+      }
+    }
+    if (!announced) {
+      announced = true;
+      log('发布 4/6', `等待 PR #${pr.number} 的 GitHub Actions 检查通过（${pr.url}）`);
+    }
+    sleepSeconds(15);
+  }
+
+  throw new Error(`等待 PR #${pr.number} 检查超时（${pr.url}）`);
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
 
   try {
     runChecks(opts);
 
-    log('发布 1/4', '计算版本号并更新 package.json');
+    if (spawnSync('gh', ['--version'], { cwd: ROOT }).status !== 0) {
+      fail('未找到 gh CLI，请先安装并执行 gh auth login（发布需要 gh pr create / gh pr merge）');
+    }
+
+    log('发布 1/6', '计算版本号并更新 package.json');
     const { version, pkgPath, pkg } = resolveNextVersion(opts);
     const tag = `v${version}`;
     const featureBranch = `feature-${tag}`;
@@ -232,11 +303,11 @@ function main() {
     const currentBranch = capture('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
     if (!currentBranch || currentBranch === 'HEAD') fail('当前处于 detached HEAD，无法发布');
 
-    // 禁止直接提交 main：改动先提交到 feature-vX.Y.Z 分支，再合并回 main
+    // 禁止直接提交 main：改动先提交到 feature-vX.Y.Z 分支，再通过 PR 合并回 main
     if (currentBranch === 'main') {
       const existsLocal = spawnSync('git', ['show-ref', '--verify', '--quiet', `refs/heads/${featureBranch}`], { cwd: ROOT }).status === 0;
       if (existsLocal) fail(`本地已存在分支 ${featureBranch}，请先删除或切换到该分支后再发布`);
-      log('发布 2/4', `从 main 新建功能分支 ${featureBranch}`);
+      log('发布 2/6', `从 main 新建功能分支 ${featureBranch}`);
       run('git', ['checkout', '-b', featureBranch]);
     } else if (currentBranch !== featureBranch) {
       fail(`当前分支为 ${currentBranch}，请先切回 main 再发布（脚本会自动新建 ${featureBranch}）`);
@@ -250,19 +321,27 @@ function main() {
     if (!hasStaged) fail('没有可提交的改动');
 
     const message = opts.message || `chore(release): ${tag}`;
-    log('发布 3/4', `在 ${featureBranch} 提交并推送到 origin（${message}）`);
+    log('发布 3/6', `在 ${featureBranch} 提交并推送到 origin（${message}）`);
     run('git', ['commit', '-m', message]);
     run('git', ['push', '-u', 'origin', featureBranch]);
 
-    log('发布 4/4', `合并 ${featureBranch} 到 main，并推送 main 与 tag ${tag}`);
+    log('发布 4/6', `创建合并到 main 的 PR（${featureBranch}）`);
+    const pr = findOrCreatePr(featureBranch, tag, message);
+    waitForPrChecks(pr);
+
+    log('发布 5/6', `合并 PR #${pr.number} 到 main（gh pr merge）`);
     run('git', ['checkout', 'main']);
-    run('git', ['merge', '--no-ff', featureBranch, '-m', `Merge branch '${featureBranch}'`]);
+    const merged = spawnSync('gh', ['pr', 'merge', String(pr.number), '--merge', '--delete-branch'], { cwd: ROOT, stdio: 'inherit' });
+    if (merged.status !== 0) throw new Error(`合并 PR #${pr.number} 失败`);
+
+    log('发布 6/6', `拉取 main，打 tag ${tag} 并推送`);
+    run('git', ['pull', '--ff-only', 'origin', 'main']);
     run('git', ['tag', '-a', tag, '-m', `Release ${tag}`]);
-    run('git', ['push', '--atomic', 'origin', 'HEAD:refs/heads/main', `refs/tags/${tag}`]);
+    run('git', ['push', 'origin', `refs/tags/${tag}`]);
 
     const hash = capture('git', ['rev-parse', '--short', 'HEAD']);
     const remote = capture('git', ['remote', 'get-url', 'origin']);
-    console.log(`\n[release] 发布完成：${tag} @ ${hash} → ${remote} (main，功能分支 ${featureBranch})`);
+    console.log(`\n[release] 发布完成：${tag} @ ${hash} → ${remote}（PR #${pr.number} 已合并，功能分支 ${featureBranch}）`);
   } catch (e) {
     fail(e.message);
   }

@@ -115,7 +115,7 @@ npm run dev
 npm run release -- --message "feat: 本次改动说明"
 ```
 
-脚本会依次执行与 CI 一致的门禁检查：后端 PHP 语法检查（`php -l`）→ `composer validate --strict` → Laravel Pint（`pint --test`）→ 后端全量测试（`php artisan test`，PostgreSQL 事务回滚）→ 前端 ESLint 与 Prettier 格式检查 → 前端类型检查（`tsc --noEmit`）→ 前端生产构建（`next build`）→ 更新根 `package.json` 版本 → 从 `main` 新建功能分支 `feature-vX.Y.Z` 并在其上提交推送 → 切回 `main` 合并 `feature-vX.Y.Z`（`--no-ff`）→ 创建 annotated tag `vX.Y.Z` → `git push --atomic` 推送 `main` 与 tag 到 `origin`（`git@github.com:singi2016cn/zhikao.git`）。**不直接向 main 提交改动**：所有改动都先进入 `feature-vX.Y.Z` 分支，再合并回 `main`。任一步失败立即中止，不会产生半成品提交或标签。
+脚本会依次执行与 CI 一致的门禁检查：后端 PHP 语法检查（`php -l`）→ `composer validate --strict` → Laravel Pint（`pint --test`）→ 后端全量测试（`php artisan test`，PostgreSQL 事务回滚）→ 前端 ESLint 与 Prettier 格式检查 → 前端类型检查（`tsc --noEmit`）→ 前端生产构建（`next build`）→ 更新根 `package.json` 版本 → 从 `main` 新建功能分支 `feature-vX.Y.Z` 并提交推送 → `gh pr create` 创建合并到 `main` 的 PR → 等待 GitHub Actions 检查全部通过 → `gh pr merge --merge --delete-branch` 合并 PR → 拉取 `main` → 创建 annotated tag `vX.Y.Z` → 推送 tag 到 `origin`（`git@github.com:singi2016cn/zhikao.git`）。**不直接向 main 提交改动**：`main` 已开启分支保护，必须通过 `feature-vX.Y.Z` → PR → `main` 合并（需要本机 `gh` CLI 已登录）。任一步失败立即中止，不会产生半成品提交或标签。
 
 - 版本规则：首次发布使用 `package.json` 当前版本（`v1.0.0`），之后默认 patch 递增；可用 `--bump minor`、`--bump major` 或 `--version 2.0.0` 指定。
 - `--skip-tests` 仅紧急情况使用；推送到 GitHub 需要本机已配置可用的 SSH key 与 `origin` 远程。
