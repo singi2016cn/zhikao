@@ -18,8 +18,9 @@
  *   6. 前端 TypeScript 类型检查（tsc --noEmit）
  *   7. 前端生产构建（next build）
  *   8. 按最新 tag 计算版本并写回根 package.json
- *   9. git add -A → git commit → git tag -a vX.Y.Z
- *   10. git push --atomic 推送当前分支与 tag 到 origin
+ *   9. 从 main 新建功能分支 feature-vX.Y.Z（禁止直接向 main 提交）
+ *   10. 在功能分支上 git add -A → git commit → 推送 feature-vX.Y.Z 到 origin
+ *   11. 切回 main 合并 feature-vX.Y.Z（--no-ff）→ 打 tag vX.Y.Z → 原子推送 main 与 tag
  *
  * 任一步失败立即中止，不会产生半成品提交或标签。
  */
@@ -220,15 +221,27 @@ function main() {
   try {
     runChecks(opts);
 
-    log('发布 1/3', '计算版本号并更新 package.json');
+    log('发布 1/4', '计算版本号并更新 package.json');
     const { version, pkgPath, pkg } = resolveNextVersion(opts);
     const tag = `v${version}`;
+    const featureBranch = `feature-${tag}`;
     if (capture('git', ['tag', '--list', tag])) fail(`tag ${tag} 已存在`);
     pkg.version = version;
     writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
 
-    const branch = capture('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
-    if (!branch || branch === 'HEAD') fail('当前处于 detached HEAD，无法发布');
+    const currentBranch = capture('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
+    if (!currentBranch || currentBranch === 'HEAD') fail('当前处于 detached HEAD，无法发布');
+
+    // 禁止直接提交 main：改动先提交到 feature-vX.Y.Z 分支，再合并回 main
+    if (currentBranch === 'main') {
+      const existsLocal = spawnSync('git', ['show-ref', '--verify', '--quiet', `refs/heads/${featureBranch}`], { cwd: ROOT }).status === 0;
+      if (existsLocal) fail(`本地已存在分支 ${featureBranch}，请先删除或切换到该分支后再发布`);
+      log('发布 2/4', `从 main 新建功能分支 ${featureBranch}`);
+      run('git', ['checkout', '-b', featureBranch]);
+    } else if (currentBranch !== featureBranch) {
+      fail(`当前分支为 ${currentBranch}，请先切回 main 再发布（脚本会自动新建 ${featureBranch}）`);
+    }
+
     const hasStaged = (() => {
       run('git', ['add', '-A']);
       const res = spawnSync('git', ['diff', '--cached', '--quiet'], { cwd: ROOT });
@@ -237,16 +250,19 @@ function main() {
     if (!hasStaged) fail('没有可提交的改动');
 
     const message = opts.message || `chore(release): ${tag}`;
-    log('发布 2/3', `提交并打 tag ${tag}（${message}）`);
+    log('发布 3/4', `在 ${featureBranch} 提交并推送到 origin（${message}）`);
     run('git', ['commit', '-m', message]);
-    run('git', ['tag', '-a', tag, '-m', `Release ${tag}`]);
+    run('git', ['push', '-u', 'origin', featureBranch]);
 
-    log('发布 3/3', `原子推送 ${branch} 与 ${tag} 到 origin`);
-    run('git', ['push', '--atomic', 'origin', `HEAD:refs/heads/${branch}`, `refs/tags/${tag}`]);
+    log('发布 4/4', `合并 ${featureBranch} 到 main，并推送 main 与 tag ${tag}`);
+    run('git', ['checkout', 'main']);
+    run('git', ['merge', '--no-ff', featureBranch, '-m', `Merge branch '${featureBranch}'`]);
+    run('git', ['tag', '-a', tag, '-m', `Release ${tag}`]);
+    run('git', ['push', '--atomic', 'origin', 'HEAD:refs/heads/main', `refs/tags/${tag}`]);
 
     const hash = capture('git', ['rev-parse', '--short', 'HEAD']);
     const remote = capture('git', ['remote', 'get-url', 'origin']);
-    console.log(`\n[release] 发布完成：${tag} @ ${hash} → ${remote} (${branch})`);
+    console.log(`\n[release] 发布完成：${tag} @ ${hash} → ${remote} (main，功能分支 ${featureBranch})`);
   } catch (e) {
     fail(e.message);
   }
