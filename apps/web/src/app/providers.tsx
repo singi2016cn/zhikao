@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuth } from '../hooks'
 import { useUi } from '../store'
 import { Icon } from '../components/Icon'
+import FeedbackWidget from '../components/FeedbackWidget'
 
 function Toaster() {
   const toast = useUi((s) => s.toast)
@@ -45,6 +46,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       {children}
+      <FeedbackWidget />
       <Toaster />
     </QueryClientProvider>
   )

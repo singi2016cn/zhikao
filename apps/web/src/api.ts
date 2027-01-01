@@ -39,8 +39,9 @@ export function getGuestId(): string {
 export async function api<T>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   const method = opts.method ?? 'GET'
   const state = useUi.getState()
+  const isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+  if (opts.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   const guestId = getGuestId()
   if (guestId) headers['X-Guest-Id'] = guestId
   const token = state.token ?? (typeof window !== 'undefined' ? window.localStorage.getItem('zk-token') : null)
@@ -51,7 +52,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
     res = await fetch(`/api${path}`, {
       method,
       headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: opts.body !== undefined ? (isForm ? (opts.body as FormData) : JSON.stringify(opts.body)) : undefined,
     })
   } catch {
     throw new ApiError('无法连接后端服务，请确认 Laravel API（127.0.0.1:8000）已启动。', 0, 'network')

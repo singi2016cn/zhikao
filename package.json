@@ -13,6 +13,7 @@
     "install:web": "npm --prefix apps/web install",
     "migrate": "php apps/api/artisan migrate",
     "seed": "php apps/api/artisan db:seed",
-    "fresh": "php apps/api/artisan migrate:fresh --seed"
+    "fresh": "php apps/api/artisan migrate:fresh --seed",
+    "release": "node scripts/release.mjs"
   }
 }
