@@ -2,6 +2,30 @@
 
 > 盘点日期：2027-01-01（基线版本 v1.10.5）。本文件只记录「现状 → 短板 → 路线图 → 验收标准」，不写真实密钥与服务器敏感信息。
 
+## 进展快照（2027-01-02，v1.10.7）
+
+### 已完成
+
+- **0.1 管理类 API 鉴权**：新增 `App\Http\Middleware\EnsureAdmin`（别名 `admin.api`）；`PUT /api/settings/ai`、`POST /api/settings/ai/test`、`POST /api/ai/outline`、`GET /api/export` 仅管理员 Bearer Token 可访问（游客 401 / 普通用户 403）；`GET /api/export` 改为分块流式输出，修复整库导出内存溢出。测试见 `AdminApiGuardTest`。
+- **0.2 AI 限流与用量统计**：组卷 60/分、AI 组卷 30/分、AI 诊断与 AI 大纲 20/分；`App\Support\AiUsage` 在 `AiClient::chat` 成功/失败时按天计数到 `settings.ai_usage`（保留 30 天），后台 AI 配置页显示今日与近 30 天调用统计。
+- **0.3 反馈截图治理**：`php artisan feedback:prune [--days=180]` 清理超期已处理反馈与孤儿截图，已注册每日 03:30 定时任务。
+- **0.4（前端部分）ESLint + Prettier**：接入 `eslint-config-next` 16（0 error / 25 warning）与 Prettier（忽略 `globals.css`）；新增 `npm run lint:web` / `format:web` / `format:check:web`，CI 与 `release.mjs` 已纳入。
+- **0.5 依赖安全**：新增 `.github/dependabot.yml`（composer / npm / github-actions 每周检查）；CI 增加 `composer audit` 与 `npm audit --omit=dev --audit-level=high`（当前为告警模式，不阻塞部署）。
+- **1.1（本地部分）邮件基础设施**：本机 `apps/api/.env` 已配置 163 SMTP 并实测发信成功；`.env.example` 只保留占位符，真实授权码未进仓库。
+- **1.2（核心部分）订阅邮件闭环**：迁移 `2027_01_02_000000_add_notifications_to_exam_subscriptions_table.php`（`unsubscribe_token` / `notified_events` / `last_notified_at`）；首次订阅发送确认邮件（重复提交不重发）；`GET/POST /api/subscriptions/unsubscribe` + 前台 `/unsubscribe` 退订页；`php artisan subscriptions:notify [--days=14] [--dry-run]` 每日 09:00 扫描临近开考（`schedule.exam_start` 14 天内）的订阅并发送提醒（同一节点只发一次）。测试见 `SubscriptionMailTest`。
+
+### 进行中 / 待完成
+
+- **0.4（后端部分）Larastan**：`larastan/larastan` 安装时 phpstan 包（约 35MB）下载多次超时，本轮暂缓；待网络条件允许后接入 `phpstan.neon` 与基线，并加入 CI 与 `release.mjs`。
+- **1.1 生产环境配置**：ECS 的 `apps/api/.env` 需补充 `MAIL_*` 与 `WEB_APP_URL`（只写服务器本地，不进仓库）；服务器需配置 cron 执行 `php artisan schedule:run`（或 systemd timer），否则定时提醒不会触发；队列 worker 与失败重试仍待接入。
+- **1.3 账号闭环**：找回密码、注册邮箱验证、账号注销与数据导出入口。
+- **1.4 反馈回复闭环**：后台处理反馈后可选邮件回复提交者。
+- **阶段 2~4**：内容去克隆、运维备份回滚、可观测性、性能、SEO 等按原计划推进。
+
+### 已知影响
+
+- 路线图新增 `.github/dependabot.yml` 后，Dependabot 立即创建了多个依赖升级 PR（npm / composer / github-actions），会触发各自的 CI 检查；可按需合并或关闭。
+
 ## 一、现状盘点
 
 ### 产品与数据
