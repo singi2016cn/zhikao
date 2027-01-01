@@ -325,3 +325,8 @@
   - `CatalogSyllabusYearsSeeder` 随后刷新法考 2027/2026 版本说明、教材讲义与 4 张纯年份展示卷（2027/2026 × 诊断 20 题 / 标准 30 题）。
 - 测试：新增 `CatalogSyllabusYearsTest::test_legal_exam_has_no_duplicate_questions_and_complete_knowledge_points`；`CatalogExamProfilesTest` 与 `CatalogSyllabusYearsTest` 法考章节数改为 15；全量 `php artisan test` → **46 passed（86,740 assertions）**。
 - 全库规模：**75 场考试 / 713 章 / 1552 知识点 / 6188 题 / 300 张公开年份展示卷**。
+
+## 2027-01-01 · 项目体检与下一步路线图
+
+- 新增 `.agent/roadmap.md`：盘点现状（75 场考试 / 713 章 / 1552 知识点 / 6188 题 / 300 张展示卷、CI 门禁与 ECS 自动部署），按风险列出 P0 安全问题（`/settings/ai` 写接口、`/ai/outline`、`/export` 无管理员鉴权；AI 消耗接口无限流）、P1 订阅只落库不发送、2026 题池克隆债务、运维缺少备份回滚与队列/定时任务、工程缺少前端 lint 与静态分析，并给出阶段 0~4 路线图、Top 5 立即执行项与三个月验收指标。
+- `.agent/README.md` 增加 `roadmap.md` 索引。
