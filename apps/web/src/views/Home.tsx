@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, errMsg } from '../api'
-import { useCurrentExam, useDashboard } from '../hooks'
+import { useCurrentExam, useDashboard, useHome } from '../hooks'
 import { useUi } from '../store'
 import { Icon } from '../components/Icon'
 import { Empty, ErrorBox, KindTag, LevelBadge, Loading, MasteryBar, Ring, Sparkline, Spinner } from '../components/ui'
@@ -16,13 +16,49 @@ import type { KpLevel, PaperSummary } from '../types'
 type PlanKind = 'targeted' | 'review' | 'mistake'
 
 export default function Home() {
-  const { exam, examId, isLoading: examsLoading } = useCurrentExam()
+  const { exam, examId, exams, isLoading: examsLoading } = useCurrentExam()
   const { data, isLoading, error, refetch } = useDashboard(examId)
+  const { data: homeData } = useHome()
   const router = useRouter()
   const qc = useQueryClient()
   const notify = useUi((s) => s.notify)
   const user = useUi((s) => s.user)
+  const setExamId = useUi((s) => s.setExamId)
   const [busy, setBusy] = useState<string | null>(null)
+  const [addBusy, setAddBusy] = useState<number | null>(null)
+  const [removeBusy, setRemoveBusy] = useState(false)
+
+  /** 把考试加入我的学习清单（工作台只展示清单内的考试） */
+  const addExam = async (id: number) => {
+    if (addBusy !== null) return
+    setAddBusy(id)
+    try {
+      await api(`/exams/${id}/study-click`, { method: 'POST' })
+      setExamId(id)
+      await qc.invalidateQueries({ queryKey: ['my-exams'] })
+      qc.invalidateQueries({ queryKey: ['dashboard', id] })
+      qc.invalidateQueries({ queryKey: ['exam', id] })
+    } catch (e) {
+      notify(errMsg(e), 'error')
+    } finally {
+      setAddBusy(null)
+    }
+  }
+
+  /** 把当前考试移出学习清单 */
+  const removeExam = async () => {
+    if (!examId || removeBusy) return
+    setRemoveBusy(true)
+    try {
+      await api(`/my-exams/${examId}`, { method: 'DELETE' })
+      await qc.invalidateQueries({ queryKey: ['my-exams'] })
+      notify('已移出学习清单，可在首页考试分类重新添加', 'info')
+    } catch (e) {
+      notify(errMsg(e), 'error')
+    } finally {
+      setRemoveBusy(false)
+    }
+  }
 
   /** 按需动态组卷并直接进入作答 */
   const makePaper = async (key: string, body: Record<string, unknown>) => {
@@ -55,13 +91,55 @@ export default function Home() {
 
   if (examsLoading) return <Loading />
   if (!exam || !examId) {
+    const picks = (homeData?.exams ?? []).slice(0, 8)
     return (
       <div className="page">
-        <Empty icon="book" title="暂无可学习的考试" desc="考试大纲与题库由管理后台统一维护，请管理员在后台上传考纲。">
-          <Link href="/" className="btn btn-ghost">
-            <Icon name="arrowLeft" size={15} /> 返回首页
-          </Link>
-        </Empty>
+        <section className="myexam-guide card">
+          <div className="myexam-guide-head">
+            <span className="myexam-guide-icon">
+              <Icon name="book" size={24} />
+            </span>
+            <div>
+              <h1>还没有添加想学习的考试</h1>
+              <p>
+                工作台只展示你正在备考的考试。去首页「考试分类」或「开放学习」里挑选想学的考试，点击「开始学习」后就会自动加入这里；
+                也可以在下面直接添加。
+              </p>
+            </div>
+          </div>
+          <div className="myexam-guide-actions">
+            <Link href="/#directory" className="btn btn-primary">
+              <Icon name="search" size={15} /> 去考试分类挑选
+            </Link>
+            <Link href="/#exams" className="btn btn-ghost">
+              <Icon name="book" size={15} /> 浏览已上线考试
+            </Link>
+          </div>
+          {picks.length > 0 && (
+            <div className="myexam-picks">
+              <div className="myexam-picks-title">热门考试 · 一键添加</div>
+              <div className="myexam-picks-grid">
+                {picks.map((e) => (
+                  <div className="myexam-pick" key={e.id}>
+                    <div className="myexam-pick-main">
+                      <b>{e.short_name || e.name}</b>
+                      <small>
+                        {e.chapters_count} 章 · {e.kps_count} 知识点 · {e.questions_count} 题
+                      </small>
+                    </div>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => addExam(e.id)} disabled={addBusy !== null}>
+                      {addBusy === e.id ? <Spinner size={14} /> : <Icon name="plus" size={14} />}
+                      {addBusy === e.id ? '添加中…' : '添加学习'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {exams.length === 0 && user && (
+            <p className="myexam-guide-note muted small">提示：登录后学习清单会随账号保存，换设备也能继续。</p>
+          )}
+        </section>
       </div>
     )
   }
@@ -103,6 +181,12 @@ export default function Home() {
                 <Icon name="flame" size={14} /> 连续学习 {data.streak} 天
               </span>
             )}
+            <Link href="/#directory" className="hero-exam-link">
+              <Icon name="plus" size={13} /> 添加考试
+            </Link>
+            <button type="button" className="hero-exam-link" onClick={removeExam} disabled={removeBusy}>
+              {removeBusy ? '移出中…' : '移出学习清单'}
+            </button>
           </div>
           {data.active && (
             <div className="hero-active">

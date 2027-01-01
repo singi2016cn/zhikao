@@ -58,9 +58,9 @@ export default function Review() {
   if (!exam || !examId) {
     return (
       <div className="page">
-        <Empty icon="book" title="还没有考试" desc="开始练习后，系统会按遗忘曲线为你安排复习。">
-          <Link href="/" className="btn btn-ghost">
-            <Icon name="arrowLeft" size={15} /> 返回首页
+        <Empty icon="book" title="还没有添加想学习的考试" desc="去首页「考试分类」挑选想备考的考试，开始练习后系统会按遗忘曲线为你安排复习。">
+          <Link href="/#directory" className="btn btn-primary">
+            <Icon name="search" size={15} /> 去添加考试
           </Link>
         </Empty>
       </div>

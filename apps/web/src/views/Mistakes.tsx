@@ -102,9 +102,9 @@ export default function Mistakes() {
   if (!exam || !examId) {
     return (
       <div className="page">
-        <Empty icon="book" title="还没有考试" desc="完成一套试卷后，答错的题目会自动收进错题本。">
-          <Link href="/" className="btn btn-ghost">
-            <Icon name="arrowLeft" size={15} /> 返回首页
+        <Empty icon="book" title="还没有添加想学习的考试" desc="去首页「考试分类」挑选想备考的考试，完成一套试卷后答错的题目会自动收进错题本。">
+          <Link href="/#directory" className="btn btn-primary">
+            <Icon name="search" size={15} /> 去添加考试
           </Link>
         </Empty>
       </div>

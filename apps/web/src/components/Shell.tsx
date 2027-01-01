@@ -114,7 +114,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <label htmlFor="exam-switch-select">当前考试</label>
           <div className="select-wrap">
             <select id="exam-switch-select" value={examId ?? ''} onChange={(e) => onExamChange(e.target.value)} disabled={exams.length === 0}>
-              {exams.length === 0 && <option value="">暂无考试</option>}
+              {exams.length === 0 && <option value="">暂无学习考试</option>}
               {exams.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.name}
@@ -129,6 +129,9 @@ export default function Shell({ children }: { children: ReactNode }) {
               <span className="num">掌握度 {Math.round(exam.mastery_avg)}%</span>
             </div>
           )}
+          <Link href="/#directory" className="exam-switch-add">
+            <Icon name="plus" size={13} /> 添加想学的考试
+          </Link>
         </div>
 
         <nav className="side-nav">
@@ -190,7 +193,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <b>知考</b>
         </Link>
         <select value={examId ?? ''} onChange={(e) => onExamChange(e.target.value)} disabled={exams.length === 0} aria-label="切换考试">
-          {exams.length === 0 && <option value="">暂无考试</option>}
+          {exams.length === 0 && <option value="">暂无学习考试</option>}
           {exams.map((e) => (
             <option key={e.id} value={e.id}>
               {e.name}

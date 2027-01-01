@@ -28,18 +28,28 @@ export function useAiSettings() {
   return useQuery({ queryKey: ['ai-settings'], queryFn: () => api<AiSettings>('/settings/ai') })
 }
 
-/** 当前选中的考试（自动回退到第一场） */
+/** 我的学习清单：用户点击「开始学习」后加入的考试，工作台只展示清单内的考试 */
+export function useMyExams() {
+  return useQuery({ queryKey: ['my-exams'], queryFn: () => api<{ exams: ExamSummary[] }>('/my-exams') })
+}
+
+/** 当前选中的考试（只在学习清单内自动回退到第一场；清单为空时返回 null） */
 export function useCurrentExam() {
-  const { data, isLoading } = useExams()
+  const { data, isLoading } = useMyExams()
   const examId = useUi((s) => s.examId)
   const setExamId = useUi((s) => s.setExamId)
   const exams = data?.exams ?? []
 
   useEffect(() => {
-    if (exams.length > 0 && (!examId || !exams.some((e) => e.id === examId))) {
+    if (isLoading) return
+    if (exams.length === 0) {
+      if (examId !== null) setExamId(null)
+      return
+    }
+    if (!examId || !exams.some((e) => e.id === examId)) {
       setExamId(exams[0].id)
     }
-  }, [exams, examId, setExamId])
+  }, [exams, examId, setExamId, isLoading])
 
   const exam = exams.find((e) => e.id === examId) ?? null
   return { exams, exam, examId: exam?.id ?? null, isLoading }

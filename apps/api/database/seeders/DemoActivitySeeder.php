@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Attempt;
 use App\Models\Exam;
+use App\Models\ExamInterest;
 use App\Models\KpState;
 use App\Models\Mistake;
 use App\Models\Paper;
@@ -31,10 +32,17 @@ class DemoActivitySeeder extends Seeder
 
         // 演示记录归属演示账号（demo@zhikao.local），新访客 / 新注册用户从干净状态开始
         $demo = User::where('email', env('DEMO_EMAIL', 'demo@zhikao.local'))->first();
-        if (! $demo || Attempt::where('exam_id', $exam->id)->exists()) {
+        if (! $demo) {
             return;
         }
         app(OwnerContext::class)->actingAs($demo);
+        ExamInterest::firstOrCreate(
+            array_merge(Owner::context()->attributes(), ['exam_id' => $exam->id]),
+            ['click_count' => 1, 'last_clicked_at' => now()],
+        );
+        if (Attempt::where('exam_id', $exam->id)->exists()) {
+            return;
+        }
 
         $papers = app(PaperService::class);
         $attempts = app(AttemptService::class);

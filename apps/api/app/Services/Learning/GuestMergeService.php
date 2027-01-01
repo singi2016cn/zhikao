@@ -3,6 +3,7 @@
 namespace App\Services\Learning;
 
 use App\Models\Attempt;
+use App\Models\ExamInterest;
 use App\Models\KpState;
 use App\Models\Mistake;
 use App\Models\Paper;
@@ -29,12 +30,12 @@ class GuestMergeService
     }
 
     /**
-     * @return array{attempts: int, papers: int, mistakes: int, kp_states: int}
+     * @return array{attempts: int, papers: int, mistakes: int, kp_states: int, exam_interests: int}
      */
     public function merge(int $userId, ?string $guestId): array
     {
         $guestId = self::validGuestId($guestId);
-        $stats = ['attempts' => 0, 'papers' => 0, 'mistakes' => 0, 'kp_states' => 0];
+        $stats = ['attempts' => 0, 'papers' => 0, 'mistakes' => 0, 'kp_states' => 0, 'exam_interests' => 0];
         if ($guestId === null) {
             return $stats;
         }
@@ -43,9 +44,35 @@ class GuestMergeService
             $stats = $this->mergeAttemptsAndPapers($userId, $guestId);
             $stats['mistakes'] = $this->mergeMistakes($userId, $guestId);
             $stats['kp_states'] = $this->mergeKpStates($userId, $guestId);
+            $stats['exam_interests'] = $this->mergeExamInterests($userId, $guestId);
         });
 
         return $stats;
+    }
+
+    /** 把游客勾选/点击过的「想学习的考试」并入账号，同一考试合并点击次数并取最近点击时间 */
+    private function mergeExamInterests(int $userId, string $guestId): int
+    {
+        $count = 0;
+        $guestRows = ExamInterest::whereNull('user_id')->where('guest_id', $guestId)->orderBy('id')->get();
+        foreach ($guestRows as $row) {
+            $existing = ExamInterest::where('user_id', $userId)->where('exam_id', $row->exam_id)->first();
+            if ($existing) {
+                $existing->click_count = (int) $existing->click_count + (int) $row->click_count;
+                if ($row->last_clicked_at && (! $existing->last_clicked_at || $row->last_clicked_at->gt($existing->last_clicked_at))) {
+                    $existing->last_clicked_at = $row->last_clicked_at;
+                }
+                $existing->save();
+                $row->delete();
+            } else {
+                $row->user_id = $userId;
+                $row->guest_id = null;
+                $row->save();
+            }
+            $count++;
+        }
+
+        return $count;
     }
 
     /**

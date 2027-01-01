@@ -131,9 +131,9 @@ function MasteryInner() {
   if (!exam || !examId) {
     return (
       <div className="page">
-        <Empty icon="book" title="还没有考试" desc="考试大纲与题库由管理后台维护，请管理员上传考纲并补充题目。">
-          <Link href="/" className="btn btn-ghost">
-            <Icon name="arrowLeft" size={15} /> 返回首页
+        <Empty icon="book" title="还没有添加想学习的考试" desc="去首页「考试分类」挑选想备考的考试，点击「开始学习」后就会出现在你的学习台。">
+          <Link href="/#directory" className="btn btn-primary">
+            <Icon name="search" size={15} /> 去添加考试
           </Link>
         </Empty>
       </div>

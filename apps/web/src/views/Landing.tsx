@@ -34,13 +34,27 @@ export default function Landing() {
   const [query, setQuery] = useState('')
   const [detail, setDetail] = useState<DirectoryItem | null>(null)
 
-  const enterExam = (exam: ExamSummary) => {
+  /** 记录一次「开始学习」点击：把考试加入用户的学习清单，工作台只展示清单内的考试 */
+  const recordStudy = async (examId: number) => {
+    try {
+      await api(`/exams/${examId}/study-click`, { method: 'POST' })
+    } catch {
+      /* 记录失败不阻断进入学习 */
+    }
+    qc.invalidateQueries({ queryKey: ['my-exams'] })
+  }
+
+  const enterExam = async (exam: ExamSummary) => {
     setExamId(exam.id)
+    await recordStudy(exam.id)
     router.push('/center')
   }
 
   const startPaper = async (paper: HotPaper) => {
+    const examId = paper.exam?.id ?? paper.exam_id
     if (paper.active_attempt) {
+      if (examId) await recordStudy(examId)
+      setExamId(examId)
       router.push(`/run/${paper.active_attempt.id}`)
       return
     }
@@ -48,7 +62,8 @@ export default function Landing() {
     setBusyId(paper.id)
     try {
       const res = await api<{ runner: { attempt: { id: number } } }>(`/papers/${paper.id}/start`, { method: 'POST' })
-      setExamId(paper.exam?.id ?? paper.exam_id)
+      if (examId) await recordStudy(examId)
+      setExamId(examId)
       qc.invalidateQueries()
       router.push(`/run/${res.runner.attempt.id}`)
     } catch (e) {

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\MasteryController;
 use App\Http\Controllers\Api\MistakeController;
+use App\Http\Controllers\Api\MyExamController;
 use App\Http\Controllers\Api\PaperController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SettingsController;
@@ -42,6 +43,10 @@ Route::get('/directory', [DirectoryController::class, 'show']);
 Route::post('/ai/outline', [AiController::class, 'outline']);
 
 Route::apiResource('exams', ExamController::class);
+// 我的学习清单：点击「开始学习」记录想学的考试，工作台只展示清单内考试
+Route::get('/my-exams', [MyExamController::class, 'index']);
+Route::post('/exams/{exam}/study-click', [MyExamController::class, 'click']);
+Route::delete('/my-exams/{exam}', [MyExamController::class, 'destroy']);
 Route::post('/exams/{exam}/reset-progress', [ExamController::class, 'resetProgress']);
 Route::get('/exams/{exam}/mastery', [MasteryController::class, 'show']);
 Route::get('/exams/{exam}/review', [ReviewController::class, 'show']);
