@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             Accounting2027UpgradeSeeder::class,
             LegalExamUpgradeSeeder::class,
             CatalogSyllabusYearsSeeder::class,
+            NonAccounting2026Seeder::class,
             AdminUserSeeder::class,
         ]);
     }
