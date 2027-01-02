@@ -21,10 +21,19 @@ cd "$APP_DIR/apps/api"
 "$PHP" artisan optimize:clear >/dev/null 2>&1 || true
 chown -R www-data:www-data storage bootstrap/cache public/css public/js public/fonts 2>/dev/null || true
 
-echo "==> [3/5] 构建前端"
+echo "==> [3/5] 安装前端生产依赖并应用构建产物"
 cd "$APP_DIR/apps/web"
-npm ci --no-audit --no-fund
-API_ORIGIN=http://127.0.0.1:8000 NODE_OPTIONS=--max-old-space-size=1536 npm run build
+# 只装生产依赖；构建产物由 GitHub Actions 构建后 scp 到 /tmp（避免 2GB 服务器本地 next build 内存耗尽）
+npm ci --omit=dev --no-audit --no-fund --prefer-offline
+if [ -f /tmp/zhikao-web-next.tar.gz ]; then
+  rm -rf .next
+  tar -xzf /tmp/zhikao-web-next.tar.gz -C "$APP_DIR/apps/web"
+  rm -f /tmp/zhikao-web-next.tar.gz
+else
+  echo "未收到 CI 构建产物，回退为服务器本地构建"
+  npm ci --no-audit --no-fund --prefer-offline
+  API_ORIGIN=http://127.0.0.1:8000 NODE_OPTIONS=--max-old-space-size=1024 npm run build
+fi
 
 echo "==> [4/5] 重启服务"
 systemctl restart zhikao-web
