@@ -158,7 +158,7 @@ function runChecks(opts) {
 
   log('检查 4/7', '后端全量测试（php artisan test，PostgreSQL 事务回滚）');
   try {
-    run('php', ['artisan', 'test'], { cwd: apiDir, env: backendTestEnv() });
+    run('php', ['-d', 'memory_limit=1024M', 'artisan', 'test'], { cwd: apiDir, env: backendTestEnv() });
   } catch (e) {
     fail(`后端测试未通过，已中止发布：${e.message}`);
   }

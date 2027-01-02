@@ -352,3 +352,11 @@
 - **问题**：v1.10.10 合并后，ECS 在部署脚本本地执行 `npm ci` + `next build` 期间整机失去响应（SSH banner 超时、站点与宝塔面板均无响应，约 10 分钟后自行恢复），部署任务被取消，线上仍是旧前端构建。
 - **修复**：`frontend-check` 增加 `tar .next` + `upload-artifact@v7`；`deploy` job 下载 artifact 后 `scp` 到 ECS `/tmp/zhikao-web-next.tar.gz`；`scripts/deploy-prod.sh` 改为 `npm ci --omit=dev --prefer-offline` 并解压 CI 产物（无产物时才回退服务器本地构建，内存限制降为 1024MB）。
 - **生产环境**：已在 ECS 的 `apps/api/.env` 配置真实 163 SMTP（`MAIL_*`，密钥只存服务器本地，已备份原 `.env`），新增 root crontab 每分钟执行 `php8.5 artisan schedule:run`（订阅提醒每日 09:00、反馈清理每日 03:30 生效）。
+
+## 2027-01-02 · 题库治理（巡检服务 / 命令 / 后台页面）
+
+- 新增 `App\Services\Quality\QuestionAuditService`：重复题干分组（含跨考试/跨年份克隆）、缺解析 / 未关联知识点 / 缺年份 / 缺章节统计、按考试覆盖率（题/知识点）与问题清单 CSV 导出。
+- 新增 `php artisan questions:audit [--exam=ID] [--json] [--export=path.csv]`：表格输出摘要、覆盖率最低 Top 15 与重复题干 Top 10，支持 JSON 与 CSV 导出。
+- 新增 Filament 页面「题库管理 → 题库巡检」（`App\Filament\Pages\QuestionAudit`）：按考试筛选、重新巡检、下载问题清单 CSV，展示汇总卡片、覆盖率表与重复题干 Top 20。
+- 首次巡检（本地库）：75 场考试 6188 题、1552 知识点、平均 3.99 题/知识点、2764 组重复题干涉及 5553 题（主要为非会计考试 2026 题池克隆）；缺解析 / 缺知识点 / 缺年份 / 缺章节均为 0。
+- 新增 `QuestionAuditTest`（3 个用例）；另外 v1.10.11 部署成功，线上 `/forgot-password`、`/account`、`/unsubscribe` 均返回 200，ECS 已配置真实 163 SMTP 与每分钟 `schedule:run`。
