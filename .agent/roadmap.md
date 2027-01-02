@@ -18,8 +18,8 @@
 
 - **0.4（后端部分）Larastan**：`larastan/larastan` 安装时 phpstan 包（约 35MB）下载多次超时，本轮暂缓；待网络条件允许后接入 `phpstan.neon` 与基线，并加入 CI 与 `release.mjs`。
 - **1.1 生产环境配置**：ECS 的 `apps/api/.env` 需补充 `MAIL_*` 与 `WEB_APP_URL`（只写服务器本地，不进仓库）；服务器需配置 cron 执行 `php artisan schedule:run`（或 systemd timer），否则定时提醒不会触发；队列 worker 与失败重试仍待接入。
-- **1.3 账号闭环**：找回密码、注册邮箱验证、账号注销与数据导出入口。
-- **1.4 反馈回复闭环**：后台处理反馈后可选邮件回复提交者。
+- **1.3 账号闭环（找回密码 / 注销已完成）**：`POST /api/auth/forgot-password`、`POST /api/auth/reset-password`、`DELETE /api/account` 与前台 `/forgot-password`、`/reset-password`、`/account` 页面已上线；重置密码后旧登录令牌全部失效，注销账号会清理个人学习记录与同邮箱订阅。**注册邮箱验证与账号数据导出入口仍待做。**
+- **1.4 反馈回复闭环（已完成）**：后台反馈「标记已修复」时，若联系方式是邮箱可勾选「处理完成后邮件回复提交者」，发送 `FeedbackReplyMail` 并记录 `feedbacks.replied_at`，失败只告警不阻塞状态更新。
 - **阶段 2~4**：内容去克隆、运维备份回滚、可观测性、性能、SEO 等按原计划推进。
 
 ### 已知影响

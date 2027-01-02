@@ -28,8 +28,11 @@ Route::get('/health', fn () => [
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:60,1');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:60,1');
 Route::post('/auth/logout', [AuthController::class, 'logout']);
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:10,1');
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
 Route::get('/auth/me', [AuthController::class, 'me']);
 Route::get('/auth/guest-summary', [AuthController::class, 'guestSummary']);
+Route::delete('/account', [AuthController::class, 'destroyAccount'])->middleware('throttle:10,1');
 
 // 前台「建议 / Bug 反馈」：自动附带上下文，用所有者 GitHub Token 创建 Issue
 Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:10,1');

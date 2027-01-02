@@ -215,6 +215,14 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <b>{user.name}</b>
                 <small>{user.email}</small>
               </span>
+              <Link
+                href="/account"
+                className="side-user-out"
+                title="账号设置"
+                aria-label="账号设置"
+              >
+                <Icon name="settings" size={15} />
+              </Link>
               <button
                 type="button"
                 className="side-user-out"
@@ -299,6 +307,13 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <b>{user.name}</b>
                 <small>{user.email}</small>
               </div>
+              <Link
+                href="/account"
+                className="btn btn-ghost btn-sm btn-block"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Icon name="settings" size={14} /> 账号设置
+              </Link>
               <button type="button" className="btn btn-ghost btn-sm btn-block" onClick={logout}>
                 <Icon name="arrowRight" size={14} /> 退出登录
               </button>

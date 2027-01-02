@@ -228,7 +228,14 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
               />
             </label>
             <label className="field">
-              <span className="field-label">密码</span>
+              <span className="field-label field-label-row">
+                密码
+                {isLogin && (
+                  <Link href="/forgot-password" className="link">
+                    忘记密码？
+                  </Link>
+                )}
+              </span>
               <input
                 className="input"
                 type="password"

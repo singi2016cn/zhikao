@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PasswordResetMail;
 use App\Models\Attempt;
+use App\Models\ExamSubscription;
 use App\Models\KpState;
 use App\Models\Mistake;
 use App\Models\Paper;
@@ -12,10 +14,16 @@ use App\Services\Learning\GuestMergeService;
 use App\Support\OwnerContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
+use Throwable;
 
 /**
  * 前台账号：邮箱 + 密码注册 / 登录，Bearer Token（Sanctum）鉴权。
@@ -127,6 +135,108 @@ class AuthController extends Controller
             'kps' => KpState::whereNull('user_id')->where('guest_id', $guestId)->count(),
             'last_attempt_at' => (clone $attempts)->max('submitted_at'),
         ]);
+    }
+
+    /**
+     * 忘记密码：向已注册邮箱发送重置链接（无论邮箱是否存在都返回同样的提示，避免枚举账号）。
+     */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+
+        $data = $request->validate([
+            'email' => 'required|email|max:120',
+        ], [
+            'email.required' => '请填写邮箱。',
+            'email.email' => '邮箱格式不正确，请检查后重试。',
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+        if ($user) {
+            try {
+                $token = Password::broker()->createToken($user);
+                Mail::to($user->email)->send(new PasswordResetMail($user, $token));
+            } catch (Throwable $e) {
+                Log::warning('重置密码邮件发送失败', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => '如果该邮箱已注册，我们已发送重置密码邮件，请查收（若未收到请检查垃圾邮件）。',
+        ]);
+    }
+
+    /**
+     * 重置密码：校验重置令牌后更新密码，并使该账号已有的登录令牌全部失效。
+     */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+
+        $data = $request->validate([
+            'token' => 'required|string',
+            'email' => 'required|email|max:120',
+            'password' => 'required|string|min:6|max:72|confirmed',
+        ], [
+            'token.required' => '重置链接不完整，请重新申请。',
+            'email.required' => '请填写邮箱。',
+            'password.confirmed' => '两次输入的密码不一致。',
+            'password.min' => '密码至少 6 位。',
+        ]);
+
+        $status = Password::broker()->reset([
+            'email' => $data['email'],
+            'token' => $data['token'],
+            'password' => $data['password'],
+            'password_confirmation' => (string) $request->input('password_confirmation'),
+        ], function (User $user, string $password) {
+            $user->forceFill([
+                'password' => $password,
+                'remember_token' => Str::random(60),
+            ])->save();
+            $user->tokens()->delete();
+        });
+
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages(['token' => '重置链接无效或已过期，请重新申请。']);
+        }
+
+        return response()->json(['ok' => true, 'message' => '密码已重置，请使用新密码登录。']);
+    }
+
+    /**
+     * 注销账号：校验当前密码后删除个人学习数据、邮箱订阅、登录令牌与账号本身。
+     */
+    public function destroyAccount(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            return response()->json(['message' => '请先登录后再注销账号。'], 401);
+        }
+
+        $data = $request->validate([
+            'password' => 'required|string',
+        ], [
+            'password.required' => '请输入当前密码以确认注销。',
+        ]);
+
+        if (! Hash::check($data['password'], $user->password)) {
+            throw ValidationException::withMessages(['password' => '密码不正确。']);
+        }
+
+        DB::transaction(function () use ($user) {
+            foreach (['attempts', 'papers', 'mistakes', 'kp_states', 'exam_interests'] as $table) {
+                if (Schema::hasTable($table)) {
+                    DB::table($table)->where('user_id', $user->id)->delete();
+                }
+            }
+            ExamSubscription::where('email', $user->email)->delete();
+            $user->tokens()->delete();
+            $user->delete();
+        });
+
+        return response()->json(['ok' => true, 'message' => '账号已注销，相关学习记录与订阅已删除。']);
     }
 
     private function present(User $user): array

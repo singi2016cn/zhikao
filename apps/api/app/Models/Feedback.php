@@ -16,6 +16,7 @@ class Feedback extends Model
         'context' => 'array',
         'images' => 'array',
         'resolved_at' => 'datetime',
+        'replied_at' => 'datetime',
     ];
 
     public const TYPES = [
@@ -48,5 +49,18 @@ class Feedback extends Model
     public function isPending(): bool
     {
         return in_array($this->status, ['open', 'processing'], true);
+    }
+
+    /**
+     * 提交者留的联系方式若是邮箱，可用于回复处理结果。
+     */
+    public function replyEmail(): ?string
+    {
+        $contact = trim((string) $this->contact);
+        if ($contact === '' || filter_var($contact, FILTER_VALIDATE_EMAIL) === false) {
+            return null;
+        }
+
+        return $contact;
     }
 }
