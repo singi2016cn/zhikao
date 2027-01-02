@@ -346,3 +346,9 @@
 - **反馈邮件回复**：新增 `FeedbackReplyMail` 与 `replied_at` 迁移；后台 `resolve` 动作支持勾选「处理完成后邮件回复提交者」，发送失败只告警；反馈详情显示邮件回复时间。
 - **测试**：新增 `AccountSecurityTest`（3 个用例），`FeedbackApiTest` 新增邮件回复用例；后端 51 个测试全量通过，前端 ESLint/Prettier/类型检查/构建通过。
 - **发布流程**：v1.10.9 起 `npm run release` 已改为 `feature-vX.Y.Z` → `gh pr create` → 等待 PR 检查 → `gh pr merge --delete-branch` → 拉取 main → 打 tag 推送；`main` 已开启 GitHub 分支保护（必须 PR、必须通过后端/前端检查、管理员同样受约束、禁止强推与删除）。
+
+## 2027-01-02 · 部署方式优化（CI 构建产物同步 ECS）与生产环境配置
+
+- **问题**：v1.10.10 合并后，ECS 在部署脚本本地执行 `npm ci` + `next build` 期间整机失去响应（SSH banner 超时、站点与宝塔面板均无响应，约 10 分钟后自行恢复），部署任务被取消，线上仍是旧前端构建。
+- **修复**：`frontend-check` 增加 `tar .next` + `upload-artifact@v7`；`deploy` job 下载 artifact 后 `scp` 到 ECS `/tmp/zhikao-web-next.tar.gz`；`scripts/deploy-prod.sh` 改为 `npm ci --omit=dev --prefer-offline` 并解压 CI 产物（无产物时才回退服务器本地构建，内存限制降为 1024MB）。
+- **生产环境**：已在 ECS 的 `apps/api/.env` 配置真实 163 SMTP（`MAIL_*`，密钥只存服务器本地，已备份原 `.env`），新增 root crontab 每分钟执行 `php8.5 artisan schedule:run`（订阅提醒每日 09:00、反馈清理每日 03:30 生效）。

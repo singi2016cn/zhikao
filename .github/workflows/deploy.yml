@@ -125,6 +125,17 @@ jobs:
       - name: Next.js build
         run: npm run build
 
+      # 在 CI 打好前端构建产物，部署时直接同步到 ECS，避免 2GB 服务器本地构建耗尽内存
+      - name: Package Next.js build artifact
+        run: tar -czf web-next.tar.gz .next
+
+      - name: Upload Next.js build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-next
+          path: apps/web/web-next.tar.gz
+          retention-days: 1
+
   deploy:
     name: 部署到 ECS
     needs: [backend-check, frontend-check]
@@ -133,6 +144,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Download Next.js build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: web-next
+          path: dist
 
       - name: Configure SSH
         run: |
@@ -146,4 +163,5 @@ jobs:
           ECS_HOST: ${{ secrets.ECS_HOST }}
           ECS_USER: ${{ secrets.ECS_USER }}
         run: |
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes dist/web-next.tar.gz "$ECS_USER@$ECS_HOST:/tmp/zhikao-web-next.tar.gz"
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$ECS_USER@$ECS_HOST" 'bash -s' < scripts/deploy-prod.sh
