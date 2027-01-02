@@ -338,3 +338,11 @@
 - **反馈截图治理**：新增 `php artisan feedback:prune [--days=180]` 清理超期已处理反馈与孤儿截图，`routes/console.php` 注册每日 03:30 定时任务。
 - **前端工程基线**：接入 ESLint（`eslint-config-next` 16，0 error / 25 warning）与 Prettier（忽略 `globals.css`），新增 `npm run lint:web` / `format:web` / `format:check:web`，CI 与 `release.mjs` 均已纳入；依赖审计以告警方式加入 CI，新增 `.github/dependabot.yml`。Larastan 因当前网络下载 phpstan 包过慢暂缓接入，保留在路线图阶段 0 待办。
 - **订阅邮件闭环**：迁移 `2027_01_02_000000_add_notifications_to_exam_subscriptions_table.php` 增加 `unsubscribe_token` / `notified_events` / `last_notified_at`；新增 `ExamSubscriptionMail` 与邮件模板（确认邮件 + 临近考试提醒），订阅首次成功发确认邮件（重复提交不重发），新增 `GET/POST /api/subscriptions/unsubscribe` 与前台 `/unsubscribe` 退订页，新增 `php artisan subscriptions:notify [--days=14] [--dry-run]` 并注册每日 09:00 定时任务；本地 `.env` 已配置真实 163 SMTP 并实测发信成功（密钥只存本地 `.env`，未进仓库）。测试见 `SubscriptionMailTest`。
+
+## 2027-01-02 · 阶段 1 账号闭环与反馈邮件回复
+
+- **找回密码**：新增 `POST /api/auth/forgot-password`（防邮箱枚举，`Password::broker()->createToken` + `PasswordResetMail`，链接指向 `/reset-password?token=...&email=...`）与 `POST /api/auth/reset-password`（重置密码并清空旧 Sanctum 令牌）；前台新增 `/forgot-password`、`/reset-password` 页面，登录页密码栏增加「忘记密码？」入口。
+- **账号注销**：新增 `DELETE /api/account`（需登录 + 校验当前密码，事务内删除个人学习数据、同邮箱订阅、登录令牌与账号）；新增 `/account` 页面（侧栏与移动端账号菜单「账号设置」入口）。
+- **反馈邮件回复**：新增 `FeedbackReplyMail` 与 `replied_at` 迁移；后台 `resolve` 动作支持勾选「处理完成后邮件回复提交者」，发送失败只告警；反馈详情显示邮件回复时间。
+- **测试**：新增 `AccountSecurityTest`（3 个用例），`FeedbackApiTest` 新增邮件回复用例；后端 51 个测试全量通过，前端 ESLint/Prettier/类型检查/构建通过。
+- **发布流程**：v1.10.9 起 `npm run release` 已改为 `feature-vX.Y.Z` → `gh pr create` → 等待 PR 检查 → `gh pr merge --delete-branch` → 拉取 main → 打 tag 推送；`main` 已开启 GitHub 分支保护（必须 PR、必须通过后端/前端检查、管理员同样受约束、禁止强推与删除）。

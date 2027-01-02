@@ -126,7 +126,10 @@ npm run release -- --message "feat: 本次改动说明"
 - 真实发信需要在本机 `apps/api/.env` 配置 SMTP（示例见 `apps/api/.env.example`，真实账号与授权码只保存在本地 / 服务器 `.env`，不要提交到仓库）：
   `MAIL_MAILER=smtp`、`MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`MAIL_ENCRYPTION`、`MAIL_FROM_ADDRESS`、`MAIL_FROM_NAME`。
 - 首次订阅考试提醒时发送确认邮件；邮件底部带退订链接（前台 `/unsubscribe?token=...`，可查询并确认退订）；`php artisan subscriptions:notify [--days=14] [--dry-run]` 每天 09:00 检查临近开考（`schedule.exam_start` 在 N 天内）的订阅并发送提醒（同一考试节点只发一次）。
-- `WEB_APP_URL` 用于拼接邮件里的退订链接，本地默认 `http://127.0.0.1:3000`，生产请设置为前台域名。
+- 找回密码：登录页「忘记密码？」→ `/forgot-password` 输入邮箱发送重置链接 → `/reset-password` 设置新密码（重置后旧登录令牌全部失效）。
+- 反馈回复：后台反馈详情点「标记已修复」时，若联系方式是邮箱可勾选自动发送处理结果邮件。
+- 账号设置：登录后侧栏 / 移动端菜单进入 `/account`，输入当前密码可永久注销账号（同时清理个人学习记录与同邮箱订阅）。
+- `WEB_APP_URL` 用于拼接邮件里的退订 / 重置密码链接，本地默认 `http://127.0.0.1:3000`，生产请设置为前台域名。
 
 ## 连接 AI 模型（在管理后台配置）
 

@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Feedbacks\FeedbackResource;
 use App\Filament\Resources\Feedbacks\Pages\ViewFeedback;
+use App\Mail\FeedbackReplyMail;
 use App\Models\Feedback;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -151,6 +153,59 @@ class FeedbackApiTest extends TestCase
         Livewire::test(ViewFeedback::class, ['record' => $fb->getRouteKey()])
             ->callAction('reopen');
         $this->assertSame('open', $fb->fresh()->status);
+    }
+
+    public function test_resolve_sends_reply_mail_when_contact_is_email(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => '管理员',
+            'email' => 'fb-reply-admin-'.uniqid().'@zhikao.local',
+            'password' => 'secret-password',
+            'is_admin' => true,
+        ]);
+
+        $res = $this->post('/api/feedback', $this->payload([
+            'contact' => 'reply-me@example.com',
+            'description' => '模拟考试提交后成绩页面偶尔空白',
+        ]), ['X-Guest-Id' => 'guest-feedback-reply-01']);
+        $fb = Feedback::findOrFail($res->json('id'));
+
+        $this->actingAs($admin);
+
+        Livewire::test(ViewFeedback::class, ['record' => $fb->getRouteKey()])
+            ->callAction('resolve', [
+                'admin_note' => '已修复成绩页空数据时的渲染异常，并补充了兜底提示。',
+                'notify_user' => true,
+            ]);
+
+        $fb->refresh();
+        $this->assertSame('resolved', $fb->status);
+        $this->assertNotNull($fb->replied_at);
+
+        Mail::assertSent(FeedbackReplyMail::class, function (FeedbackReplyMail $mail) use ($fb) {
+            return $mail->hasTo('reply-me@example.com') && $mail->feedback->id === $fb->id;
+        });
+
+        $html = (new FeedbackReplyMail($fb))->render();
+        $this->assertStringContainsString('已修复成绩页空数据时的渲染异常', $html);
+        $this->assertStringContainsString('模拟考试提交后成绩页面偶尔空白', $html);
+
+        // 联系方式不是邮箱时不发送邮件
+        $res2 = $this->post('/api/feedback', $this->payload([
+            'contact' => 'QQ 12345678',
+            'description' => '希望增加错题导出功能',
+            'type' => 'suggestion',
+        ]), ['X-Guest-Id' => 'guest-feedback-reply-02']);
+        $fb2 = Feedback::findOrFail($res2->json('id'));
+        $this->assertNull($fb2->replyEmail());
+
+        Livewire::test(ViewFeedback::class, ['record' => $fb2->getRouteKey()])
+            ->callAction('resolve', ['admin_note' => '已加入待办', 'notify_user' => true]);
+
+        Mail::assertSent(FeedbackReplyMail::class, 1);
+        $this->assertNull($fb2->fresh()->replied_at);
     }
 
     public function test_prune_command_removes_old_resolved_feedbacks_and_orphan_images(): void

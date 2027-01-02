@@ -46,6 +46,7 @@ class FeedbackInfolist
                         TextEntry::make('contact')->label('联系方式')->placeholder('未填写')->copyable(),
                         TextEntry::make('created_at')->label('提交时间')->dateTime('Y-m-d H:i:s'),
                         TextEntry::make('resolved_at')->label('修复时间')->dateTime('Y-m-d H:i:s')->placeholder('—'),
+                        TextEntry::make('replied_at')->label('邮件回复时间')->dateTime('Y-m-d H:i:s')->placeholder('—'),
                         TextEntry::make('description')
                             ->label('问题 / 建议描述')
                             ->placeholder('—')

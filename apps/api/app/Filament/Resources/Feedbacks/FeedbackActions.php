@@ -2,10 +2,15 @@
 
 namespace App\Filament\Resources\Feedbacks;
 
+use App\Mail\FeedbackReplyMail;
 use App\Models\Feedback;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class FeedbackActions
 {
@@ -55,6 +60,7 @@ class FeedbackActions
             ->visible(fn (Feedback $record): bool => $record->status !== 'resolved')
             ->fillForm(fn (Feedback $record): array => [
                 'admin_note' => $record->admin_note ?? '',
+                'notify_user' => $record->replyEmail() !== null && $record->replied_at === null,
             ])
             ->schema([
                 Textarea::make('admin_note')
@@ -62,6 +68,10 @@ class FeedbackActions
                     ->rows(4)
                     ->maxLength(2000)
                     ->placeholder('例如：原因是 xxx，已在 xxx 修复 / 已上线版本 v...'),
+                Checkbox::make('notify_user')
+                    ->label('处理完成后邮件回复提交者')
+                    ->helperText(fn (Feedback $record): string => '将发送到：'.$record->replyEmail())
+                    ->visible(fn (Feedback $record): bool => $record->replyEmail() !== null),
             ])
             ->action(function (Feedback $record, array $data) {
                 $note = trim((string) ($data['admin_note'] ?? ''));
@@ -70,7 +80,30 @@ class FeedbackActions
                     'resolved_at' => now(),
                     'admin_note' => $note !== '' ? $note : $record->admin_note,
                 ]);
-                Notification::make()->title('反馈已标记为已修复')->success()->send();
+
+                $mailSent = false;
+                $mailError = null;
+                $email = $record->replyEmail();
+                if (($data['notify_user'] ?? false) && $email !== null) {
+                    try {
+                        Mail::to($email)->send(new FeedbackReplyMail($record->fresh()));
+                        $record->update(['replied_at' => now()]);
+                        $mailSent = true;
+                    } catch (Throwable $e) {
+                        Log::warning('反馈回复邮件发送失败', ['feedback_id' => $record->id, 'error' => $e->getMessage()]);
+                        $mailError = $e->getMessage();
+                    }
+                }
+
+                $notification = Notification::make()->title('反馈已标记为已修复');
+                if ($mailSent) {
+                    $notification->body("已发送处理结果邮件到 {$email}")->success();
+                } elseif ($mailError !== null) {
+                    $notification->body("邮件发送失败：{$mailError}")->warning();
+                } else {
+                    $notification->success();
+                }
+                $notification->send();
             });
     }
 
