@@ -22,8 +22,9 @@ use RuntimeException;
  */
 class NonAccounting2026Seeder extends Seeder
 {
-    /** 与 CatalogExamSeeder::FILES 对应：优先热度前 10 的非会计考试（法考已单独去重，此处不含） */
+    /** 与 CatalogExamSeeder::FILES 对应：按报考热度分批去克隆（法考已单独去重，此处不含） */
     public const FILES = [
+        // 第一批：热度 #1 ~ #12 的非会计重点考试
         '01_teacher.php',        // 教师资格 #1
         '04_constructor.php',    // 建造师 #4
         '06_nurse.php',          // 护士 #5
@@ -33,6 +34,16 @@ class NonAccounting2026Seeder extends Seeder
         '08_social_worker.php',  // 社工 #10
         '11_supervisor.php',     // 监理 #11
         '12_cost_engineer.php',  // 造价 #12
+        // 第二批：热度 #13 ~ #21
+        '13_safety_engineer.php',     // 注册安全工程师 #13
+        '14_fire_engineer.php',       // 注册消防工程师 #14
+        '15_architect.php',           // 注册建筑师 #15
+        '16_real_estate_appraiser.php', // 房地产估价师 #16
+        '17_urban_planner.php',       // 注册城乡规划师 #17
+        '18_patent_agent.php',        // 专利代理师 #18
+        '19_tour_guide.php',          // 导游资格 #19
+        '20_performance_broker.php',  // 演出经纪人员资格 #20
+        '21_crew.php',                // 船员资格 #21
     ];
 
     private const TYPE_MIN = ['single' => 22, 'multiple' => 4, 'judge' => 4];

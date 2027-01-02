@@ -82,17 +82,18 @@ class NonAccounting2026SeederTest extends TestCase
 
     public function test_seeder_is_idempotent(): void
     {
-        $before = Question::where('year', 2026)->whereIn('exam_id', Exam::whereIn('name', [
-            '教师资格考试', '建造师', '护士执业资格考试', '执业医师资格考试', '执业药师',
-            '经济专业技术资格', '社会工作者职业资格', '监理工程师', '造价工程师',
-        ])->pluck('id'))->count();
+        $examNames = [];
+        foreach (NonAccounting2026Seeder::FILES as $file) {
+            $base = require database_path('seeders/data/exams/'.$file);
+            $examNames[] = $base['exam']['name'] ?? '';
+        }
+        $examIds = Exam::whereIn('name', $examNames)->pluck('id');
+
+        $before = Question::where('year', 2026)->whereIn('exam_id', $examIds)->count();
 
         $this->seed(NonAccounting2026Seeder::class);
 
-        $after = Question::where('year', 2026)->whereIn('exam_id', Exam::whereIn('name', [
-            '教师资格考试', '建造师', '护士执业资格考试', '执业医师资格考试', '执业药师',
-            '经济专业技术资格', '社会工作者职业资格', '监理工程师', '造价工程师',
-        ])->pluck('id'))->count();
+        $after = Question::where('year', 2026)->whereIn('exam_id', $examIds)->count();
 
         $this->assertSame($before, $after);
         $this->assertSame(count(NonAccounting2026Seeder::FILES) * 30, $after);
