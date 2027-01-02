@@ -44,6 +44,16 @@ class NonAccounting2026Seeder extends Seeder
         '19_tour_guide.php',          // 导游资格 #19
         '20_performance_broker.php',  // 演出经纪人员资格 #20
         '21_crew.php',                // 船员资格 #21
+        // 第三批：热度 #22 ~ #30
+        '22_veterinarian.php',        // 执业兽医资格考试 #22
+        '23_ship_surveyor.php',       // 注册验船师 #23
+        '24_journalist.php',          // 新闻记者职业资格 #24
+        '25_broadcaster.php',         // 广播电视播音员主持人资格 #25
+        '26_surveyor.php',            // 注册测绘师 #26
+        '27_nuclear_safety.php',      // 注册核安全工程师 #27
+        '28_metrologist.php',         // 注册计量师 #28
+        '29_special_equipment.php',   // 特种设备检验检测人员资格 #29
+        '30_design_engineer.php',     // 勘察设计注册工程师 #30
     ];
 
     private const TYPE_MIN = ['single' => 22, 'multiple' => 4, 'judge' => 4];
