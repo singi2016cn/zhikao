@@ -127,7 +127,7 @@ jobs:
 
       # 在 CI 打好前端构建产物，部署时直接同步到 ECS，避免 2GB 服务器本地构建耗尽内存
       - name: Package Next.js build artifact
-        run: tar -czf web-next.tar.gz .next
+        run: tar -czf web-next.tar.gz --exclude='.next/cache' .next
 
       - name: Upload Next.js build artifact
         uses: actions/upload-artifact@v7
