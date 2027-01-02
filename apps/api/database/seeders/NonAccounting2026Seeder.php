@@ -54,6 +54,16 @@ class NonAccounting2026Seeder extends Seeder
         '28_metrologist.php',         // 注册计量师 #28
         '29_special_equipment.php',   // 特种设备检验检测人员资格 #29
         '30_design_engineer.php',     // 勘察设计注册工程师 #30
+        // 第四批：热度 #31 ~ #40（#38 软考中级由 DemoExamSeeder 创建，另行处理）
+        '31_auctioneer.php',          // 拍卖师 #31
+        '32_aviation_personnel.php',  // 航空人员资格 #32
+        '33_maternal_health.php',     // 母婴保健技术服务人员资格 #33
+        '34_nde_personnel.php',       // 核安全设备无损检验人员资格 #34
+        '35_reactor_operator.php',    // 核设施操纵人员资格 #35
+        '36_notary.php',              // 中国委托公证人资格（香港、澳门） #36
+        '37_tax_advisor.php',         // 税务师 #37
+        '39_asset_appraiser.php',     // 资产评估师 #39
+        '40_auditor.php',             // 审计专业技术资格 #40
     ];
 
     private const TYPE_MIN = ['single' => 22, 'multiple' => 4, 'judge' => 4];
