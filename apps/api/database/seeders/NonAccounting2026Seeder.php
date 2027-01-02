@@ -74,6 +74,16 @@ class NonAccounting2026Seeder extends Seeder
         '47_translator.php',          // 翻译专业资格 #47
         '48_statistician.php',        // 统计专业技术资格 #48
         '49_editor.php',              // 出版专业技术人员职业资格 #49
+        // 第六批：热度 #50 ~ #58
+        '50_consulting_engineer.php', // 工程咨询（投资）专业技术人员职业资格 #50
+        '51_mining_rights_appraiser.php', // 矿业权评估师 #51
+        '52_real_estate_registrar.php', // 不动产登记代理专业人员职业资格 #52
+        '53_hydraulic_inspector.php', // 水利工程质量检测员资格 #53
+        '54_transport_tester.php',    // 公路水运工程试验检测专业技术人员职业资格 #54
+        '55_equipment_supervisor.php', // 设备监理师 #55
+        '56_certification_personnel.php', // 认证人员职业资格 #56
+        '57_actuary.php',             // 精算师 #57
+        '58_vehicle_inspector.php',   // 机动车检测维修专业技术人员职业资格 #58
     ];
 
     private const TYPE_MIN = ['single' => 22, 'multiple' => 4, 'judge' => 4];
